@@ -1,0 +1,82 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "priority",
+    "priority_reason",
+    "severity",
+    "summary",
+    "spatial_summary",
+    "hotspots",
+    "recommended_actions",
+    "equipment",
+    "access_notes",
+    "recycling_notes",
+    "safety_notes",
+    "data_quality",
+    "uncertainties",
+    "evidence_detection_ids"
+  ],
+  "properties": {
+    "priority": { "enum": ["P0", "P1", "P2", "P3"] },
+    "priority_reason": { "type": "string" },
+    "severity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "reason", "factors"],
+      "properties": {
+        "level": { "enum": ["low", "medium", "high", "critical"] },
+        "reason": { "type": "string" },
+        "factors": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "summary": { "type": "string" },
+    "spatial_summary": { "type": "string" },
+    "hotspots": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["zone", "detection_ids", "description"],
+        "properties": {
+          "zone": { "type": "string" },
+          "detection_ids": { "type": "array", "items": { "type": "string" } },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "recommended_actions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["order", "action", "owner", "within_hours"],
+        "properties": {
+          "order": { "type": "integer" },
+          "action": { "type": "string" },
+          "owner": { "enum": ["admin", "ranger", "specialist", "citizen"] },
+          "within_hours": { "type": "integer" }
+        }
+      }
+    },
+    "equipment": { "type": "array", "items": { "type": "string" } },
+    "access_notes": { "type": "string" },
+    "recycling_notes": { "type": "string" },
+    "safety_notes": { "type": "array", "items": { "type": "string" } },
+    "data_quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "issues", "needs_human_review"],
+      "properties": {
+        "status": { "enum": ["good", "partial", "poor"] },
+        "issues": { "type": "array", "items": { "type": "string" } },
+        "needs_human_review": { "type": "boolean" }
+      }
+    },
+    "uncertainties": { "type": "array", "items": { "type": "string" } },
+    "evidence_detection_ids": { "type": "array", "items": { "type": "string" } }
+  }
+}

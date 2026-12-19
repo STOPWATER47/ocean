@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.pytest_cache/
+*.log
+
+# Runtime artifacts
+outputs/*
+!outputs/.gitkeep
+data/uploads/
+data/app.db
+data/app.db-*
+data/raw/
+data/marine_litter_3class/
+weights/*.pt
+*.pt
+*.onnx
+runs/
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/
+
+# Backed-up nested git metadata
+web/.git-backup-nextjs-template/
