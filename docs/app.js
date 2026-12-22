@@ -90,7 +90,18 @@
     const layer = /voyager/.test(kind)
       ? ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }]
       : [ESRI + (/dark/.test(kind) ? "World_Dark_Gray_Base" : "World_Light_Gray_Base") + "/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: esriAttr }];
-    if (kind !== "none") L.tileLayer(layer[0], layer[1]).addTo(m);
+    // coastline drawn from bundled data under the tiles, so the island shape shows even when tiles are blocked
+    const land = (window.OCEAN_LAND || {})[S.region] || [];
+    if (land.length && kind !== "none") {
+      m.createPane("land"); m.getPane("land").style.zIndex = 150;
+      L.polygon(land.map(r => [r.map(([lng, lat]) => [lat, lng])]), { pane: "land", stroke: true, color: "#5C7FA8", weight: 1, fillColor: "#3B4F6B", fillOpacity: 1, interactive: false, fillRule: "nonzero", noClip: true, smoothFactor: 0 }).addTo(m);
+      m.getContainer().style.background = "#16263D";
+    }
+    if (kind !== "none") {
+      const tl = L.tileLayer(layer[0], layer[1]).addTo(m);
+      // tiles blocked (for example in a preview): zoom out so the bundled coastline reads well
+      tl.once("tileerror", () => { if (!m._fellBack) { m._fellBack = true; const z = Math.min(m.getZoom(), S.region === "danang" ? 11 : 10); m.setZoom(z, { animate: false }); } });
+    }
     UI.map = m;
     if (opts && opts.fit) setTimeout(() => m.invalidateSize(), 50);
     return m;
@@ -581,7 +592,7 @@
       m.zoomControl.remove(); m.attributionControl.setPrefix(false); m.setZoom(region().zoom - 1);
       const land = (window.OCEAN_LAND || {})[S.region] || [];
       const pts = here.map(x => [x.lat, x.lng]);
-      if (land.length) L.polygon(land.map(r => r.map(([lng, lat]) => [lat, lng])), { stroke: false, fillColor: "#F4F8FF", fillOpacity: .95, interactive: false }).addTo(m);
+      if (land.length) L.polygon(land.map(r => [r.map(([lng, lat]) => [lat, lng])]), { stroke: false, fillColor: "#F4F8FF", fillOpacity: .95, interactive: false, fillRule: "nonzero", noClip: true, smoothFactor: 0 }).addTo(m);
       setTimeout(() => { m.invalidateSize(); m.fitBounds(L.latLngBounds(pts).pad(S.region === "jeju" ? 0.12 : 0.35), { animate: false }); }, 80);
       m.attributionControl.addAttribution("Coastline: Natural Earth");
       here.forEach(x => { const pr = priority(x), hc = pr === "P0" || pr === "P1";

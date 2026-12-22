@@ -372,3 +372,4 @@ body:not([data-view="home"]) .frame { background: url("img/hero-dim.jpg") center
 @media (max-width: 430px) {
   .brand span { display: none; }
 }
+.leaflet-container:focus:not(:focus-visible) { outline: none; }
