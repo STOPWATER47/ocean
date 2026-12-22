@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ocean Bridge · Marine Litter Console</title>
+<meta name="claude:search" content="A marine litter operations console with four screens: a priority map of coastal segments, a drone detection review with boxes to confirm or reject, collection routes and tasks, and citizen clean-up events. Switch between Jeju and Da Nang. Dark side rail, white panels and an orange accent, like a field operations dashboard.">
+<meta name="description" content="Ocean Bridge front-end demo: priority map, drone detection review, collection routes and citizen clean-ups for Jeju and Da Nang.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2313262B'/%3E%3Cpath d='M5 19c3-3 5-3 8 0s5 3 8 0 5-3 6-1' fill='none' stroke='%23E4572E' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="shell">
+  <aside class="rail">
+    <a class="brand" href="#map" aria-label="Ocean Bridge home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#13262B"/><path d="M5 19c3-3 5-3 8 0s5 3 8 0 5-3 6-1" fill="none" stroke="#E4572E" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <span><b>Ocean Bridge</b><small>Marine litter console</small></span>
+    </a>
+    <div class="region" role="radiogroup" aria-label="Region">
+      <button role="radio" data-region="jeju" aria-checked="true">Jeju</button>
+      <button role="radio" data-region="danang" aria-checked="false">Da Nang</button>
+    </div>
+    <nav class="nav" aria-label="Screens">
+      <a href="#map" data-view="map"><span class="n">1</span>Priority map</a>
+      <a href="#review" data-view="review"><span class="n">2</span>Detection review</a>
+      <a href="#route" data-view="route"><span class="n">3</span>Routes &amp; tasks</a>
+      <a href="#citizen" data-view="citizen"><span class="n">4</span>Citizen clean-ups</a>
+    </nav>
+    <div class="rail-foot">
+      <p class="demo-note">Front-end demo. Map points are approximate; counts, dates and people are sample data.</p>
+      <button class="link" id="resetBtn" type="button">Reset demo data</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="pipe" aria-label="Segment status in this region">
+      <ol id="pipe"></ol>
+    </header>
+    <section id="view" tabindex="-1"></section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
