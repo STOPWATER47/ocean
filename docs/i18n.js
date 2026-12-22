@@ -1,6 +1,7 @@
 /* UI text in Korean and Vietnamese, keyed by the English text. Vietnamese is translated from the English. */
 window.OCEAN_I18N = {
   // shell
+  "Menu": { ko: "메뉴", vi: "Menu" },
   "Region": { ko: "지역", vi: "Khu vực" },
   "Jeju and Da Nang ocean cleanup": { ko: "제주와 다낭 바다 정화", vi: "Làm sạch biển Jeju và Đà Nẵng" },
   "View Dashboard": { ko: "대시보드 보기", vi: "Xem bảng điều khiển" },

@@ -534,7 +534,7 @@
         </div>
       </section>`;
     // water surface: one function drives the wave drawing and where the letters are cut
-    const wave = x => -2.1 * Math.exp(-(((x - 51) / 10) ** 2)) - 0.55 * Math.exp(-(((x - 75) / 7) ** 2)) - 0.35 * Math.exp(-(((x - 24) / 8) ** 2)) + 0.12 * Math.sin(x * 0.45);
+    const wave = x => -2.1 * Math.exp(-(((x - 51) / 10) ** 2)) - 0.55 * Math.exp(-(((x - 75) / 7) ** 2)) - 0.35 * Math.exp(-(((x - 24) / 8) ** 2)) - 0.09 * (1 + Math.sin(x * 0.45)); // never below the photo's water line (y = 0)
     const xs = Array.from({ length: 201 }, (_, i) => i / 2);
     const pt = (x, dy = 0) => `${x},${(wave(x) + dy).toFixed(3)}`;
     const crest = xs.map(x => pt(x)).join(" ");
@@ -595,7 +595,7 @@
     const v = (location.hash.slice(1) || "home");
     const view = VIEWS[v] ? v : "home";
     $$(".nav a").forEach(a => a.setAttribute("aria-current", a.dataset.view === view ? "page" : "false"));
-    $("#regionSel").value = S.region;
+    $$(".dd-menu [data-view]").forEach(a => a.setAttribute("aria-current", a.dataset.view === view ? "page" : "false"));
     renderPipe();
     document.body.dataset.view = view;
     if (view === "review" && UI.map) { UI.map.remove(); UI.map = null; }
@@ -603,12 +603,33 @@
     document.title = t({ home: "Overview", map: "Priority map", review: "Detection review", route: "Routes & tasks", citizen: "Citizen clean-ups" }[view]) + " · Ocean Bridge";
     document.documentElement.lang = S.lang || "en";
     $$("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
-    $("#langSel").value = S.lang || "en";
+    const setDD = (k, v, label) => { const d = $(`.dd[data-dd="${k}"]`); if (!d) return; d.querySelector(".dd-val").textContent = label; d.querySelectorAll("[data-v]").forEach(o => o.setAttribute("aria-selected", String(o.dataset.v === v))); };
+    setDD("region", S.region, t(region().name));
+    setDD("lang", S.lang || "en", ({ en: "EN", ko: "한국어", vi: "VI" })[S.lang || "en"]);
   }
   window.addEventListener("hashchange", () => { render(); $("#view").focus({ preventScroll: true }); window.scrollTo(0, 0); });
-  $("#regionSel").onchange = e => { if (!D.regions[e.target.value]) return; S.region = e.target.value; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; save(); render(); };
+  // glass dropdowns (menu, region, language)
+  const closeDD = except => $$(".dd.open").forEach(d => { if (d !== except) { d.classList.remove("open"); d.querySelector(".dd-btn").setAttribute("aria-expanded", "false"); } });
+  const pick = (k, v) => {
+    if (k === "region" && D.regions[v]) { S.region = v; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; }
+    else if (k === "lang" && ["en", "ko", "vi"].includes(v)) S.lang = v; else return;
+    save(); render();
+  };
+  $$(".dd").forEach(d => {
+    const btn = d.querySelector(".dd-btn"), items = () => [...d.querySelectorAll("[data-v], a")];
+    const open = on => { closeDD(d); d.classList.toggle("open", on); btn.setAttribute("aria-expanded", String(on)); if (on) { const s = d.querySelector('[aria-selected="true"], [aria-current="page"]') || items()[0]; s && s.focus(); } };
+    btn.onclick = e => { e.stopPropagation(); open(!d.classList.contains("open")); };
+    d.querySelector(".dd-menu").addEventListener("click", e => { const o = e.target.closest("[data-v]"); if (o) pick(d.dataset.dd, o.dataset.v); open(false); btn.focus(); });
+    d.addEventListener("keydown", e => {
+      const l = items(), i = l.indexOf(document.activeElement);
+      if (e.key === "Escape") { open(false); btn.focus(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!d.classList.contains("open")) return open(true); const n = l[(i + (e.key === "ArrowDown" ? 1 : l.length - 1)) % l.length]; n && n.focus(); }
+      else if ((e.key === "Enter" || e.key === " ") && document.activeElement.dataset && document.activeElement.dataset.v) { e.preventDefault(); pick(d.dataset.dd, document.activeElement.dataset.v); open(false); btn.focus(); }
+    });
+  });
+  document.addEventListener("click", () => closeDD());
   { const rb = $("#resetBtn"); if (rb) rb.insertAdjacentHTML("afterbegin", ic("arrow-path")); }
-  $("#langSel").onchange = e => { if (!["en", "ko", "vi"].includes(e.target.value)) return; S.lang = e.target.value; save(); render(); };
+
   $("#resetBtn").onclick = () => { const lg = S.lang; S = fresh(); S.lang = lg; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; save(); toast(t("Demo data reset.")); render(); };
   render();
 })();

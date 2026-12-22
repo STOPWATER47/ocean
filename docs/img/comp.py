@@ -20,17 +20,18 @@ def tint(img, Lgain, Lgamma, a, b, sat_keep=0.12):
     return cv2.cvtColor(np.clip(lab,0,255).astype(np.uint8),cv2.COLOR_LAB2BGR)
 # OpenCV LAB: a,b centered at 128. blue = a~135, b~85
 under_t=tint(under,1.25,0.95,140,66,0.08)
-above_t=tint(above,0.62,1.4,138,78,0.05)
+above_t=tint(above,0.80,1.25,136,74,0.05)
 out=np.vstack([above_t,under_t]).astype(np.float32)/255
 yy=np.linspace(0,1,H,dtype=np.float32)[:,None]
 depth=np.clip((yy*H-SURF)/U,0,1)
 out*= (1.0-0.45*depth)[...,None]
+out+= (np.exp(-depth*3.2)*(yy*H>SURF))[...,None]*np.array([0.30,0.16,0.03],np.float32)*0.55
 # saturate toward deep ocean blue at depth
 deep=np.array([0.38,0.16,0.03],np.float32)  # BGR #08294F-ish
 out=out*(1-0.35*depth[...,None])+deep*0.35*depth[...,None]
 # surface highlight + light rays
 d=np.abs(np.arange(H)[:,None]-SURF).astype(np.float32)
-out+= (np.exp(-(d/5.0)**2)*0.28)[...,None]
+# (no extra highlight line: the page draws the water line itself)
 r=np.random.default_rng(3).random((1,70)).astype(np.float32)
 rays=cv2.resize(r,(W,1),interpolation=cv2.INTER_CUBIC)[0]
 ry=np.zeros((H,W),np.float32)
