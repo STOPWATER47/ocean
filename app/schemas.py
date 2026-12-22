@@ -167,9 +167,9 @@ class ObservationDetail(BaseModel):
 
 
 class FeedbackRequest(BaseModel):
-    detection_id: str | None = None
-    corrected_class: str | None = None
-    reason: str = ""
+    detection_id: str | None = Field(default=None, max_length=64)
+    corrected_class: str | None = Field(default=None, max_length=64)
+    reason: str = Field(default="", max_length=1000)
 
 
 class HealthResponse(BaseModel):

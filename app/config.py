@@ -64,6 +64,19 @@ class Settings:
     yolo_imgsz: int = _env_int("YOLO_IMGSZ", 1024)
     yolo_device: str = os.getenv("YOLO_DEVICE", "cpu").strip() or "cpu"
     max_upload_mb: int = _env_int("MAX_UPLOAD_MB", 20)
+    max_image_pixels: int = _env_int("MAX_IMAGE_PIXELS", 60_000_000)
+
+    # Security. Browsers may call the API only from these origins (comma separated).
+    allowed_origins: tuple[str, ...] = tuple(
+        o.strip()
+        for o in os.getenv(
+            "ALLOWED_ORIGINS",
+            "http://localhost:3000,http://127.0.0.1:3000,https://stopwater47.github.io",
+        ).split(",")
+        if o.strip()
+    )
+    # Swagger /docs and internal hosts in /health. Keep false on a public server.
+    enable_docs: bool = _env_bool("ENABLE_DOCS", True)
 
     def ensure_dirs(self) -> None:
         for directory in (

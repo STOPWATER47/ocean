@@ -36,19 +36,27 @@ logging.basicConfig(
 )
 LOGGER = logging.getLogger("marine.api")
 
+# Refuse "decompression bomb" images (tiny files that expand to huge pixel counts).
+Image.MAX_IMAGE_PIXELS = settings.max_image_pixels
+_ID_RE = __import__("re").compile(r"^obs_[0-9a-f]{12}$")
+_SHORT = 64  # max length for free-text form fields
+
 settings.ensure_dirs()
 
 app = FastAPI(
     title="Marine Litter AI",
     version=__version__,
     description="Local multi-model pipeline: YOLO detector -> severity engine -> Ollama vision -> recommendations.",
+    docs_url="/docs" if settings.enable_docs else None,
+    redoc_url="/redoc" if settings.enable_docs else None,
+    openapi_url="/openapi.json" if settings.enable_docs else None,
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.allowed_origins,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 app.mount("/outputs", StaticFiles(directory=str(settings.output_dir)), name="outputs")
@@ -60,6 +68,8 @@ ollama = OllamaClient(settings)
 
 
 def _observation_or_404(observation_id: str) -> dict:
+    if not _ID_RE.match(observation_id):
+        raise HTTPException(status_code=404, detail="Observation not found")
     observation = storage.get_observation(observation_id)
     if observation is None:
         raise HTTPException(status_code=404, detail="Observation not found")
@@ -118,7 +128,8 @@ def health() -> HealthResponse:
         version=__version__,
         detector_mode=settings.detector_mode,
         detector_loaded=detector.loaded,
-        ollama_base_url=settings.ollama_base_url,
+        # Do not reveal internal hosts unless debugging locally.
+        ollama_base_url=settings.ollama_base_url if settings.enable_docs else "hidden",
         ollama_model=settings.ollama_model,
         ollama_reachable=reachable,
         ollama_models=models,
@@ -143,18 +154,28 @@ async def create_observation(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail="surface_type must be water, shore or unknown") from exc
 
-    contents = await file.read()
+    for name, value in (("segment_id", segment_id), ("wind_dir", wind_dir), ("weather", weather), ("tide", tide)):
+        if len(value) > _SHORT:
+            raise HTTPException(status_code=422, detail=f"{name} is too long")
+
+    # Read in chunks so an oversized upload is refused before it fills memory.
+    limit = settings.max_upload_mb * 1024 * 1024
+    chunks, size = [], 0
+    while chunk := await file.read(1024 * 1024):
+        size += len(chunk)
+        if size > limit:
+            raise HTTPException(status_code=413, detail=f"Image larger than {settings.max_upload_mb} MB")
+        chunks.append(chunk)
+    contents = b"".join(chunks)
     if not contents:
         raise HTTPException(status_code=400, detail="Empty upload")
-    if len(contents) > settings.max_upload_mb * 1024 * 1024:
-        raise HTTPException(status_code=413, detail=f"Image larger than {settings.max_upload_mb} MB")
 
     observation_id = "obs_" + uuid.uuid4().hex[:12]
     image_path = settings.upload_dir / f"{observation_id}.jpg"
     try:
         with Image.open(io.BytesIO(contents)) as image:
             image.convert("RGB").save(image_path, format="JPEG", quality=94)
-    except (UnidentifiedImageError, OSError) as exc:
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise HTTPException(status_code=400, detail="Cannot decode image") from exc
 
     context = ObservationContext(
@@ -192,7 +213,7 @@ def detect(observation_id: str) -> DetectResponse:
         LOGGER.exception("Detector failed for %s", observation_id)
         raise HTTPException(
             status_code=503,
-            detail=f"Detector failed: {exc}. Check YOLO weights/network or set DETECTOR_MODE=coco.",
+            detail="Detector failed. See the server log.",
         ) from exc
 
     context = ObservationContext(**observation["context"])
@@ -293,7 +314,7 @@ def recommend(observation_id: str, force: bool = False) -> RecommendResponse:
         except OllamaError as exc:
             LOGGER.warning("Ollama recommendation failed for %s: %s", observation_id, exc)
             if not settings.allow_fallback_recommendation:
-                raise HTTPException(status_code=502, detail=str(exc)) from exc
+                raise HTTPException(status_code=502, detail="Recommendation service failed. See the server log.") from exc
             recommendation = ollama.fallback_recommendation(input_json, severity)
             engine = "fallback"
             model = "rule-based-fallback"
@@ -318,7 +339,7 @@ def get_observation(observation_id: str) -> ObservationDetail:
 
 @app.get("/api/observations")
 def list_observations(limit: int = 50) -> list[dict]:
-    return storage.list_observations(limit=limit)
+    return storage.list_observations(limit=max(1, min(limit, 200)))
 
 
 @app.post("/api/observations/{observation_id}/feedback")
