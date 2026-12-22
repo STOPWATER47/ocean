@@ -580,11 +580,12 @@
     if (m) {
       m.zoomControl.remove(); m.attributionControl.setPrefix(false); m.setZoom(region().zoom - 1);
       const land = (window.OCEAN_LAND || {})[S.region] || [];
+      const pts = here.map(x => [x.lat, x.lng]);
       if (land.length) L.polygon(land.map(r => r.map(([lng, lat]) => [lat, lng])), { stroke: false, fillColor: "#F4F8FF", fillOpacity: .95, interactive: false }).addTo(m);
+      setTimeout(() => { m.invalidateSize(); m.fitBounds(L.latLngBounds(pts).pad(S.region === "jeju" ? 0.12 : 0.35), { animate: false }); }, 80);
       m.attributionControl.addAttribution("Coastline: Natural Earth");
       here.forEach(x => { const pr = priority(x), hc = pr === "P0" || pr === "P1";
         L.circleMarker([x.lat, x.lng], { radius: hc ? 6 : 4, color: hc ? "#FF4D4D" : "#DDEBFF", weight: hc ? 6 : 1, opacity: hc ? .35 : .9, fillColor: hc ? "#FF3B3B" : "#DDEBFF", fillOpacity: 1 }).addTo(m).bindTooltip(esc(x.name)); });
-      setTimeout(() => m.invalidateSize(), 60);
     }
   }
 
