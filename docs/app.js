@@ -503,7 +503,7 @@
       <div class="sg">
         <div class="sg-hero" style="--photo:url('${PHOTO.hero}')">
           <header class="sg-top">
-            <a class="sg-brand" href="#home">Ocean Bridge</a>
+            <a class="sg-brand" href="#home"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="#7CC8F2" stroke-width="2.4" stroke-linecap="round">${[10.5, 16.5, 22.5].map(y => `<path d="M5 ${y}c2.6-2.4 4.8-2.4 7.4 0s4.8 2.4 7.4 0 4.6-2.4 7.2-.6"/>`).join("")}</g></svg>Ocean Bridge</a>
             <nav>${navs.map(([k, l]) => `<a href="#${k}">${ic(NAVI[k])}${esc(t(l))}</a>`).join("")}</nav>
             <div class="sg-tools">
               <div class="sg-seg" role="radiogroup" aria-label="Region">${Object.entries(D.regions).map(([k, r]) => `<button role="radio" data-hregion="${k}" aria-checked="${S.region === k}">${esc(t(r.name))}</button>`).join("")}</div>

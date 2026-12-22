@@ -20,7 +20,18 @@ base=Image.composite(Image.alpha_composite(base,top_l),base,mtop)
 base=Image.composite(Image.alpha_composite(base,bot_l),base,mbot)
 d=ImageDraw.Draw(base)
 brand=ImageFont.truetype(F+'Pretendard-ExtraBold.otf',34)
-d.text((56,40),'Ocean Bridge',font=brand,fill=(230,242,255))
+# three-wave mark, same path as the site logo (32-unit box scaled to 44px)
+k=44/32; ox,oy=56,36
+def wave(y):
+    pts=[]
+    import math
+    for i in range(0,61):
+        t=i/60; x=5+22.6*t
+        pts.append((ox+x*k, oy+(y-2.4*math.sin(t*2*math.pi*1.45))*k))
+    return pts
+for y in (10.5,16.5,22.5):
+    d.line(wave(y),fill=(124,200,242),width=4,joint='curve')
+d.text((56+50,40),'Ocean Bridge',font=brand,fill=(230,242,255))
 sub=ImageFont.truetype(F+'Pretendard-Regular.otf',36)
 s='MARINE LITTER WATCH FOR JEJU AND DA NANG'
 # letter-spaced subtitle

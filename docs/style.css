@@ -376,3 +376,5 @@ body[data-view="home"] .main { padding: 0; }
 .nav a[aria-current="page"] .hicon, .nav a.on .hicon { color: #fff; }
 .u-me span { display: inline-flex; align-items: center; gap: 6px; }
 #view:focus, #view:focus-visible { outline: none; }
+.sg-brand { display: inline-flex; align-items: center; gap: 8px; }
+.sg-brand svg { width: 30px; height: 30px; flex: none; }
