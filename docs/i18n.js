@@ -1,6 +1,10 @@
 /* UI text in Korean and Vietnamese, keyed by the English text. Vietnamese is translated from the English. */
 window.OCEAN_I18N = {
   // shell
+  "Choose a JPG, PNG, WebP or GIF image.": { ko: "JPG, PNG, WebP, GIF 이미지만 올릴 수 있어요.", vi: "Hãy chọn ảnh JPG, PNG, WebP hoặc GIF." },
+  "Image is too large (max 6 MB).": { ko: "이미지가 너무 커요. 6MB까지 올릴 수 있어요.", vi: "Ảnh quá lớn (tối đa 6 MB)." },
+  "Enter a server address that starts with http:// or https://.": { ko: "http:// 또는 https://로 시작하는 서버 주소를 입력하세요.", vi: "Hãy nhập địa chỉ máy chủ bắt đầu bằng http:// hoặc https://." },
+  "Choose a JPG, PNG or WebP image up to 20 MB.": { ko: "20MB 이하의 JPG, PNG, WebP 이미지를 고르세요.", vi: "Hãy chọn ảnh JPG, PNG hoặc WebP tối đa 20 MB." },
   "Marine litter watch for Jeju and Da Nang": { ko: "제주와 다낭의 해양쓰레기를 지켜봐요", vi: "Theo dõi rác biển ở Jeju và Đà Nẵng" },
   "View dashboard": { ko: "대시보드 보기", vi: "Xem bảng điều khiển" },
   "Every object here was checked by a person. Sample data.": { ko: "여기 숫자는 모두 사람이 확인한 거예요. 예시 데이터예요.", vi: "Mọi vật thể ở đây đều đã được người kiểm tra. Dữ liệu mẫu." },
