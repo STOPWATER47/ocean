@@ -16,7 +16,7 @@
   const ST_LABEL = Object.fromEntries(STATUSES);
   const PCOL = { P0: "var(--p0)", P1: "var(--p1)", P2: "var(--p2)", P3: "var(--p3)" };
   const SCOL = { unobserved: "var(--s-unobserved)", candidate: "var(--s-candidate)", verified: "var(--s-verified)", planned: "var(--s-planned)", collected: "var(--s-collected)" };
-  const KEY = "ocean-bridge-demo-v1";
+  const KEY = "ocean-bridge-v2";
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const I18N = window.OCEAN_I18N || {}, PLACES = window.OCEAN_PLACES || {};
@@ -134,7 +134,7 @@
     $("#fSt").onchange = e => { UI.filter = e.target.value; viewMap(); };
     $("#fCls").onchange = e => { UI.cls = e.target.value; viewMap(); };
     $$(".seg").forEach(b => b.onclick = () => { UI.selected = b.dataset.seg; viewMap(); });
-    const m = makeMap($("#map"), { tiles: "rastertiles/voyager" });
+    const m = makeMap($("#map"), { tiles: "dark_all" });
     if (m) {
       all.forEach(s => marker(m, s, s.id === UI.selected).on("click", () => { UI.selected = s.id; viewMap(); }));
       const sel = all.find(s => s.id === UI.selected);
@@ -349,7 +349,7 @@
       tk.status = "collected"; tk.kg = kg; tk.segs.forEach(id => Object.assign(S.seg[id], { status: "collected", days: 0 }));
       save(); toast(t("{id} collected: {kg} kg measured.", { id: tk.id, kg })); render();
     });
-    const m = makeMap($("#rmap"), { tiles: "rastertiles/voyager" });
+    const m = makeMap($("#rmap"), { tiles: "dark_all" });
     if (m) {
       const dep = L.marker([r.depot.lat, r.depot.lng], { icon: L.divIcon({ className: "", html: `<div class="mk" style="--c:var(--buoy);width:24px;height:24px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700">D</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(m);
       dep.bindTooltip(t(r.depot.name));
@@ -364,7 +364,7 @@
   }
 
   /* ---------- 4. citizen clean-ups (user app: dark / light) ---------- */
-  const KIND = { beach: ["Beach", "var(--u-lime)"], boat: ["Sea", "var(--u-orange)"], river: ["River", "var(--u-orange)"], rocky: ["Rocky shore", "var(--u-white)"] };
+  const KIND = { beach: ["Beach", "var(--k-beach)"], boat: ["Sea", "var(--k-sea)"], river: ["River", "var(--k-sea)"], rocky: ["Rocky shore", "var(--k-rock)"] };
   const kname = k => t(KIND[k][0]);
   /* Illustrated persona avatars, drawn from the initials (no real photos). */
   const SKIN = ["#F5D0B5", "#E8B48F", "#C98C63", "#A8714B", "#7A4E33", "#F2C9A0"];
@@ -402,13 +402,11 @@
     const board = D.leaders[S.region].map(([n, a, pts]) => [n, a, pts + (n === "Ocean Bridge team" ? mine : 0)]).sort((a, b) => b[2] - a[2]);
     const joinedTotal = evs.reduce((a, e) => a + S.events[e.id].joined, 0), myCount = evs.filter(e => S.events[e.id].me).length;
     const dates = [...new Set(evs.map(e => e.date))].sort(), H0 = 6, H1 = 18, span = H1 - H0;
-    const mode = S.userMode || "dark";
     $("#view").innerHTML = `
-      <div class="u" data-mode="${mode}">
+      <div class="u">
         <div class="u-top">
           <div><h1>${t("Clean-ups near you")}</h1><p>${t("Pick a clean-up near you, join with one tap, and send before/after photos for points.")} <span class="sample">${t("Sample events and people")}</span></p></div>
-          <div class="row"><label class="u-me">${av("ME", true)}<span>${ic("camera")}${t(UI.myPhoto ? "Change my photo" : "Add my photo")}</span><input type="file" accept="image/*" id="myPhoto"></label>
-          <button class="u-mode" id="uMode" >${ic(mode === "dark" ? "sun" : "moon")}${t(mode === "dark" ? "Light mode" : "Dark mode")}</button></div>
+          <div class="row"><label class="u-me">${av("ME", true)}<span>${ic("camera")}${t(UI.myPhoto ? "Change my photo" : "Add my photo")}</span><input type="file" accept="image/*" id="myPhoto"></label></div>
         </div>
         <div class="u-stats">
           <div class="u-card"><small>${t("Clean-ups this week")}</small><b class="num">${evs.length}</b><span>${esc(t(region().name))}</span></div>
@@ -463,7 +461,6 @@
         </details>
       </div>`;
     $("#myPhoto").onchange = e => readPhoto(e.target.files[0], v => { UI.myPhoto = v; viewCitizen(); });
-    $("#uMode").onclick = () => { S.userMode = mode === "dark" ? "light" : "dark"; save(); viewCitizen(); };
     $$("[data-ev]").forEach(b => b.onclick = () => { UI.ev = b.dataset.ev; viewCitizen(); });
     $$("[data-join]").forEach(b => b.onclick = () => { const x = S.events[b.dataset.join]; x.me = !x.me; x.joined += x.me ? 1 : -1; save(); toast(t(x.me ? "You joined. See you on the beach!" : "You left this clean-up.")); viewCitizen(); });
     $$("[data-ph]").forEach(inp => inp.onchange = () => { const k = inp.dataset.ph; if (k !== "before" && k !== "after") return; readPhoto(inp.files[0], v => { UI.proof[k] = v; viewCitizen(); }); });
@@ -474,7 +471,7 @@
     };
     $$("[data-ok]").forEach(b => b.onclick = () => { S.proofs.find(p => p.id === b.dataset.ok).status = "approved"; save(); toast(t("Approved: +10 points for Ocean Bridge team.")); viewCitizen(); });
     $$("[data-no]").forEach(b => b.onclick = () => { S.proofs.find(p => p.id === b.dataset.no).status = "rejected"; save(); viewCitizen(); });
-    const m = makeMap($("#umap"), { tiles: mode === "dark" ? "dark_all" : "light_all" });
+    const m = makeMap($("#umap"), { tiles: "dark_all" });
     if (m) {
       evs.forEach(e => { const g = segById(e.seg), ps = people(e), on = e.id === UI.ev;
         L.marker([g.lat, g.lng], { icon: L.divIcon({ className: "", html: `<div class="pin${on ? " on" : ""}" style="--c:${KIND[e.kind][1]}">${av(ps[0], ps[0] === "ME")}<b>${S.events[e.id].joined}</b></div>`, iconSize: [64, 34], iconAnchor: [17, 17] }), title: g.name })
@@ -483,84 +480,80 @@
     }
   }
 
-  /* ---------- 0. overview (landing) ---------- */
-  const PHOTO = { hero: "img/hero.jpg", help: "img/help.jpg" };
+  /* ---------- 0. overview ---------- */
   function viewHome() {
     const here = segs();
     const seen = here.filter(x => x.counts && x.status !== "unobserved");
     const objs = seen.reduce((a, x) => a + total(x.counts), 0);
     const joined = D.events[S.region].reduce((a, e) => a + S.events[e.id].joined, 0);
-    const hot = here.filter(priority).sort((a, b) => "P0P1P2P3".indexOf(priority(a)) - "P0P1P2P3".indexOf(priority(b)) || b.days - a.days).slice(0, 4);
-    const byCls = CLS.map((c, k) => ({ c, n: seen.reduce((a, x) => a + (x.counts[k] || 0), 0) }));
-    const maxC = Math.max(1, ...byCls.map(x => x.n));
-    // area chart: objects per segment in ID order, confirmed vs all seen
-    const W = 520, Hh = 120, ids = here.map(x => x.id);
-    const pts = here.map((x, k) => [k / Math.max(1, here.length - 1) * W, Hh - (x.counts ? total(x.counts) : 0) / Math.max(1, ...here.map(y => y.counts ? total(y.counts) : 0)) * (Hh - 14)]);
-    const line = pts.map((q, k) => (k ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
-    const NAVI = { map: "map", review: "viewfinder-circle", route: "truck", citizen: "user-group" };
-    const navs = [["map", "Priority map"], ["review", "Detection review"], ["route", "Routes & tasks"], ["citizen", "Citizen clean-ups"]];
+    const rank = x => "P0P1P2P3".indexOf(priority(x));
+    const hot = here.filter(priority).sort((a, b) => rank(a) - rank(b) || b.days - a.days);
+    // chart: objects per segment this week, and a sample of last week
+    const now = here.map(x => x.counts ? total(x.counts) : 0);
+    const last = now.map((v, k) => Math.max(0, Math.round(v * .7 + ((k * 37) % 7) - 3)));
     $("#view").innerHTML = `
-      <div class="sg">
-        <div class="sg-hero" style="--photo:url('${PHOTO.hero}')">
-          <header class="sg-top">
-            <a class="sg-brand" href="#home"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="#7CC8F2" stroke-width="2.4" stroke-linecap="round">${[10.5, 16.5, 22.5].map(y => `<path d="M5 ${y}c2.6-2.4 4.8-2.4 7.4 0s4.8 2.4 7.4 0 4.6-2.4 7.2-.6"/>`).join("")}</g></svg>Ocean Bridge</a>
-            <nav>${navs.map(([k, l]) => `<a href="#${k}">${ic(NAVI[k])}${esc(t(l))}</a>`).join("")}</nav>
-            <div class="sg-tools">
-              <div class="sg-seg" role="radiogroup" aria-label="Region">${Object.entries(D.regions).map(([k, r]) => `<button role="radio" data-hregion="${k}" aria-checked="${S.region === k}">${esc(t(r.name))}</button>`).join("")}</div>
-              <div class="sg-seg" role="radiogroup" aria-label="Language">${[["en", "EN"], ["ko", "한"], ["vi", "VI"]].map(([k, l]) => `<button role="radio" data-hlang="${k}" aria-checked="${(S.lang || "en") === k}">${l}</button>`).join("")}</div>
+      <section class="hm">
+        <div class="hm-word" aria-label="CLEANUP"><span class="a" aria-hidden="true">CLEANUP</span><span class="b" aria-hidden="true">CLEANUP</span><img class="hm-fish" src="img/clownfish.webp" alt="" width="360" height="303"></div>
+        <p class="hm-sub">${t("Jeju and Da Nang ocean cleanup")}</p>
+        <a class="pill-btn hm-cta" href="#map">${t("View Dashboard")}</a>
+        <div class="hm-panel">
+          <div class="hm-l">
+            <h2>${t("Today's Analytics")}</h2>
+            <p class="hm-cap">${t("Confirmed litter on the {r} coast. Sample data.", { r: esc(t(region().name)) })}</p>
+            <div class="hm-stats">
+              <div><b class="num">${objs}</b><small>${t("objects")}</small><span>${t("Litter Confirmed")}</span></div>
+              <div><b class="num">${here.length}</b><small>${t("segments")}</small><span>${t("Coast Watched")}</span></div>
+              <div><b class="num">${joined}</b><small>${t("people")}</small><span>${t("Joined Clean-ups")}</span></div>
             </div>
-          </header>
-          <div class="sg-word" aria-label="OCEAN"><span class="a" aria-hidden="true">OCEAN</span><span class="b" aria-hidden="true">OCEAN</span><img class="sg-fish" src="img/clownfish.webp" alt="" width="360" height="303"></div>
-          <p class="sg-sub">${t("Marine litter watch for Jeju and Da Nang")}</p>
-          <a class="sg-pill" href="#map">${ic("map")}${t("View dashboard")}</a>
-          <section class="sg-panel">
-            <div class="sg-left">
-              <h2>${t("Today in {r}", { r: esc(t(region().name)) })}</h2>
-              <p class="sg-muted">${t("Every object here was checked by a person. Sample data.")}</p>
-              <div class="sg-stats">
-                <div><b class="num">${objs}</b><small>${t("objects")}</small><span>${t("Litter confirmed")}</span></div>
-                <div><b class="num">${here.length}</b><small>${t("segments")}</small><span>${t("Coast watched")}</span></div>
-                <div><b class="num">${joined}</b><small>${t("people")}</small><span>${t("Joined clean-ups")}</span></div>
+            <div class="hm-row">
+              <div class="hm-box">
+                <div class="hm-head"><b>${t("Objects by Segment")}</b>
+                  <span class="hm-key"><i></i>${t("This week")}<i class="o"></i>${t("Last week")}</span>
+                  <input class="hm-search" id="hmQ" type="search" placeholder="${t("Search...")}" aria-label="${t("Search segments")}"></div>
+                <svg class="hm-chart" id="hmChart" aria-hidden="true"></svg>
               </div>
-              <div class="sg-row">
-                <div class="sg-box chart">
-                  <div class="sg-head"><b>${t("Objects by segment")}</b><span class="sg-key"><i></i>${esc(t(region().name))}</span></div>
-                  <svg viewBox="0 -6 ${W} ${Hh + 26}" preserveAspectRatio="none" aria-hidden="true">
-                    ${[0, 1, 2].map(g => `<line x1="0" x2="${W}" y1="${g * (Hh / 3) + 14}" y2="${g * (Hh / 3) + 14}" />`).join("")}
-                    <path class="fill" d="${line} L${W} ${Hh} L0 ${Hh} Z"/><path class="ln" d="${line}"/>
-                    ${pts.map((q, k) => `<text x="${q[0]}" y="${Hh + 16}" text-anchor="${k === 0 ? "start" : k === pts.length - 1 ? "end" : "middle"}">${k % 2 ? "" : ids[k].slice(3)}</text>`).join("")}
-                  </svg>
-                  <div class="sg-types">${byCls.map(({ c, n }) => `<span><i style="background:${c.color};width:${Math.max(4, n / maxC * 46)}px"></i>${esc(t(c.short))} <b class="num">${n}</b></span>`).join("")}</div>
-                </div>
-                <div class="sg-box">
-                  <div class="sg-head"><b>${t("Check first")}</b></div>
-                  <ol class="sg-hot">${hot.map(x => `<li><a href="#map" data-go="${x.id}"><em>${priority(x)}</em><span>${esc(x.name)}<small>${t("{d} days since collection", { d: x.days })}</small></span></a></li>`).join("")}</ol>
-                </div>
+              <div class="hm-box">
+                <div class="hm-head"><b>${t("Hotspots")}</b></div>
+                <ol class="hm-hot" id="hmHot"></ol>
               </div>
             </div>
-            <div class="sg-right">
-              <h2>${t("Priority map")}</h2>
-              <p class="sg-muted">${t("Red marks the segments to check first")}</p>
-              <div class="sg-map"><div id="hmap"></div><a class="sg-mini" href="#map">${ic("map")}${t("View full map")}</a></div>
-            </div>
-          </section>
-        </div>
-        <section class="sg-help" style="--photo:url('${PHOTO.help}')">
-          <div class="sg-help-in">
-            <h2>${t("What you can do")}</h2>
-            <ul>${[["Carry a refillable bottle.", "PET bottles are the item we find most often."], ["Skip foam takeaway boxes.", "Styrofoam breaks into small pieces that are hard to pick up."], ["Take your litter home from the beach.", "Wind and tide carry it back into the sea."], ["Tell the harbour office about lost nets and buoys.", "Fishing gear is the most dangerous litter for sea animals."]].map(([a, b]) => `<li>${t(a)}<small>${t(b)}</small></li>`).join("")}</ul>
-            <a class="sg-pill" href="#citizen">${ic("user-group")}${t("Join a clean-up")}</a>
           </div>
-        </section>
-      </div>`;
-    $$("[data-go]").forEach(a => a.onclick = () => { UI.selected = a.dataset.go; });
-    $$("[data-hregion]").forEach(b => b.onclick = () => { S.region = b.dataset.hregion; save(); render(); });
-    $$("[data-hlang]").forEach(b => b.onclick = () => { S.lang = b.dataset.hlang; save(); render(); });
-    const m = makeMap($("#hmap"), { tiles: "dark_nolabels" });
+          <div class="hm-r">
+            <h2>${t("Heatmap")}</h2>
+            <p class="hm-cap">${t("Where to check first")}</p>
+            <div class="hm-map"><div id="hmap"></div><a class="pill-btn sm hm-full" href="#map">${t("View Full Map")}</a></div>
+          </div>
+        </div>
+      </section>`;
+    const hotList = q => {
+      const l = hot.filter(x => !q || (x.name + " " + x.id).toLowerCase().includes(q.toLowerCase())).slice(0, 4);
+      $("#hmHot").innerHTML = l.map((x, k) => `<li><a href="#map" data-go="${x.id}"><em>${priority(x)}</em><span>${esc(x.name)}<small>${t("{n} objects", { n: x.counts ? total(x.counts) : 0 })}, ${t("{d} days since collection", { d: x.days })}</small></span></a></li>`).join("") || `<li class="none">${t("No segment matches these filters.")}</li>`;
+      $$("#hmHot [data-go]").forEach(a => a.onclick = () => { UI.selected = a.dataset.go; });
+    };
+    hotList("");
+    $("#hmQ").oninput = e => hotList(e.target.value.trim());
+    const draw = () => {
+      const svg = $("#hmChart"); if (!svg) return;
+      const W = Math.max(200, svg.clientWidth), H = Math.max(100, svg.clientHeight), pl = 26, pb = 18, pt = 6;
+      const max = Math.max(1, ...now, ...last), n = now.length;
+      const X = k => pl + k / Math.max(1, n - 1) * (W - pl - 6), Y = v => pt + (1 - v / max) * (H - pt - pb);
+      const path = arr => arr.map((v, k) => [X(k), Y(v)]).reduce((d, p, k, a) => {
+        if (!k) return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+        const p0 = a[k - 2] || a[k - 1], p1 = a[k - 1], p3 = a[k + 1] || p;
+        const c1 = [p1[0] + (p[0] - p0[0]) / 6, p1[1] + (p[1] - p0[1]) / 6], c2 = [p[0] - (p3[0] - p1[0]) / 6, p[1] - (p3[1] - p1[1]) / 6];
+        return d + ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`; }, "");
+      const ticks = [0, .5, 1].map(f => Math.round(max * f));
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.innerHTML = ticks.map(v => `<line x1="${pl}" x2="${W - 6}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("")
+        + `<path class="l2" d="${path(last)}"/><path class="l1" d="${path(now)}"/>`
+        + here.map((x, k) => k % 2 ? "" : `<text x="${X(k)}" y="${H - 3}" text-anchor="middle">${esc(x.id.slice(3))}</text>`).join("");
+    };
+    draw(); if (window.ResizeObserver) { const ro = new ResizeObserver(draw); ro.observe($("#hmChart")); UI.homeRO && UI.homeRO.disconnect(); UI.homeRO = ro; }
+    const m = makeMap($("#hmap"), { tiles: "dark_all" });
     if (m) {
       m.zoomControl.remove(); m.attributionControl.setPrefix(false); m.setZoom(region().zoom - 1);
-      here.forEach(x => { const pr = priority(x), hotc = pr === "P0" || pr === "P1";
-        L.circleMarker([x.lat, x.lng], { radius: hotc ? 6 : 4, color: hotc ? "#FF5A4E" : "#BFE3FF", weight: hotc ? 6 : 1, opacity: hotc ? .35 : .8, fillColor: hotc ? "#FF3B30" : "#BFE3FF", fillOpacity: 1 }).addTo(m).bindTooltip(esc(x.name)); });
+      here.forEach(x => { const pr = priority(x), hc = pr === "P0" || pr === "P1";
+        L.circleMarker([x.lat, x.lng], { radius: hc ? 6 : 4, color: hc ? "#FF4D4D" : "#DDEBFF", weight: hc ? 6 : 1, opacity: hc ? .35 : .9, fillColor: hc ? "#FF3B3B" : "#DDEBFF", fillOpacity: 1 }).addTo(m).bindTooltip(esc(x.name)); });
       setTimeout(() => m.invalidateSize(), 60);
     }
   }

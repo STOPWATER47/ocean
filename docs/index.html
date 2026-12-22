@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com http://127.0.0.1:* http://localhost:* https:; connect-src 'self' http://127.0.0.1:* http://localhost:* https:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Ocean Bridge · Marine Litter Console</title>
-<meta name="claude:search" content="A marine litter operations console with four screens: a priority map of coastal segments, a drone detection review with boxes to confirm or reject, collection routes and tasks, and citizen clean-up events. Switch between Jeju and Da Nang. Dark side rail, white panels and an orange accent, like a field operations dashboard.">
+<meta name="claude:search" content="A marine litter dashboard for Jeju and Da Nang: an overview with the word CLEANUP split by the water line over an underwater photo, a priority map, drone detection review, collection routes and citizen clean-ups. Frosted glass panels on deep ocean blue with a top navigation bar, like an ocean cleanup landing page.">
 <meta name="description" content="Ocean Bridge front-end demo: priority map, drone detection review, collection routes and citizen clean-ups for Jeju and Da Nang.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ocean Bridge">
@@ -21,50 +21,49 @@
 <meta name="twitter:image" content="https://stopwater47.github.io/ocean/img/og.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" integrity="sha384-uR1wgObmx89ZQ4VVXHdzjbDJZ1PvBK01K+E3GebmaBKdZ87qRJvBWPoPbzWeEd5T" crossorigin="anonymous">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
-<link rel="stylesheet" href="style.css?v=202612230241">
+<link rel="preload" href="fonts/Montserrat-var.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=202612230252">
 <link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='32' height='32' rx='7' fill='%2313262B'/%3E%3Cg fill='none' stroke='%237CC8F2' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M5 10.5c2.6-2.4 4.8-2.4 7.4 0s4.8 2.4 7.4 0 4.6-2.4 7.2-.6'/%3E%3Cpath d='M5 16.5c2.6-2.4 4.8-2.4 7.4 0s4.8 2.4 7.4 0 4.6-2.4 7.2-.6'/%3E%3Cpath d='M5 22.5c2.6-2.4 4.8-2.4 7.4 0s4.8 2.4 7.4 0 4.6-2.4 7.2-.6'/%3E%3C/g%3E%3C/svg%3E">
 </head>
 <body>
-<div class="shell">
-  <aside class="rail">
-    <a class="brand" href="#home" aria-label="Ocean Bridge home">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#13262B"/><g fill="none" stroke="#7CC8F2" stroke-width="2.2" stroke-linecap="round"><path d="M5 10.5c2.6-2.4 4.8-2.4 7.4 0s4.8 2.4 7.4 0 4.6-2.4 7.2-.6"/><path d="M5 16.5c2.6-2.4 4.8-2.4 7.4 0s4.8 2.4 7.4 0 4.6-2.4 7.2-.6"/><path d="M5 22.5c2.6-2.4 4.8-2.4 7.4 0s4.8 2.4 7.4 0 4.6-2.4 7.2-.6"/></g></svg>
-      <span><b>Ocean Bridge</b><small data-t="Marine litter console">Marine litter console</small></span>
-    </a>
-    <div class="region" role="radiogroup" aria-label="Region">
-      <button role="radio" data-region="jeju" aria-checked="true" data-t="Jeju">Jeju</button>
-      <button role="radio" data-region="danang" aria-checked="false" data-t="Da Nang">Da Nang</button>
-    </div>
-    <div class="lang" role="radiogroup" aria-label="Language">
-      <button role="radio" data-lang="en" aria-checked="true">EN</button>
-      <button role="radio" data-lang="ko" aria-checked="false">한국어</button>
-      <button role="radio" data-lang="vi" aria-checked="false">Tiếng Việt</button>
-    </div>
+<div class="page">
+<div class="frame">
+  <header class="top">
+    <a class="brand" href="#home" aria-label="Ocean Bridge home"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="#7CC8F2" stroke-width="2.4" stroke-linecap="round"><path d="M5 10.5c2.6-2.4 4.8-2.4 7.4 0s4.8 2.4 7.4 0 4.6-2.4 7.2-.6"/><path d="M5 16.5c2.6-2.4 4.8-2.4 7.4 0s4.8 2.4 7.4 0 4.6-2.4 7.2-.6"/><path d="M5 22.5c2.6-2.4 4.8-2.4 7.4 0s4.8 2.4 7.4 0 4.6-2.4 7.2-.6"/></g></svg><span>Ocean Bridge</span></a>
     <nav class="nav" aria-label="Screens">
-      <a href="#home" data-view="home"><span class="n">0</span><span data-t="Overview">Overview</span></a>
-      <a href="#map" data-view="map"><span class="n">1</span><span data-t="Priority map">Priority map</span></a>
-      <a href="#review" data-view="review"><span class="n">2</span><span data-t="Detection review">Detection review</span></a>
-      <a href="#route" data-view="route"><span class="n">3</span><span data-t="Routes &amp; tasks">Routes &amp; tasks</span></a>
-      <a href="#citizen" data-view="citizen"><span class="n">4</span><span data-t="Citizen clean-ups">Citizen clean-ups</span></a>
+      <a href="#home" data-view="home"><span class="n"></span><span data-t="Overview">Overview</span></a>
+      <a href="#map" data-view="map"><span class="n"></span><span data-t="Priority map">Priority map</span></a>
+      <a href="#review" data-view="review"><span class="n"></span><span data-t="Detection review">Detection review</span></a>
+      <a href="#route" data-view="route"><span class="n"></span><span data-t="Routes &amp; tasks">Routes &amp; tasks</span></a>
+      <a href="#citizen" data-view="citizen"><span class="n"></span><span data-t="Citizen clean-ups">Citizen clean-ups</span></a>
     </nav>
-    <div class="rail-foot">
-      <p class="demo-note" data-t="Front-end demo. Map points are approximate; counts, dates and people are sample data.">Front-end demo. Map points are approximate; counts, dates and people are sample data.</p>
-      <button class="link" id="resetBtn" type="button"><span data-t="Reset demo data">Reset demo data</span></button>
+    <div class="tools">
+      <div class="region seg2" role="radiogroup" aria-label="Region">
+        <button role="radio" data-region="jeju" aria-checked="true" data-t="Jeju">Jeju</button>
+        <button role="radio" data-region="danang" aria-checked="false" data-t="Da Nang">Da Nang</button>
+      </div>
+      <div class="lang seg2" role="radiogroup" aria-label="Language">
+        <button role="radio" data-lang="en" aria-checked="true">EN</button>
+        <button role="radio" data-lang="ko" aria-checked="false">한</button>
+        <button role="radio" data-lang="vi" aria-checked="false">VI</button>
+      </div>
     </div>
-  </aside>
-
+  </header>
   <main class="main">
-    <header class="pipe" aria-label="Segment status in this region">
-      <ol id="pipe"></ol>
-    </header>
+    <header class="pipe" aria-label="Segment status in this region"><ol id="pipe"></ol></header>
     <section id="view" tabindex="-1"></section>
   </main>
+</div>
+<footer class="foot">
+  <p data-t="Front-end demo. Map points are approximate; counts, dates and people are sample data.">Front-end demo. Map points are approximate; counts, dates and people are sample data.</p>
+  <button class="link" id="resetBtn" type="button"><span data-t="Reset demo data">Reset demo data</span></button>
+</footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
-<script src="data.js?v=202612230241"></script>
-<script src="i18n.js?v=202612230241"></script>
-<script src="app.js?v=202612230241"></script>
+<script src="data.js?v=202612230252"></script>
+<script src="i18n.js?v=202612230252"></script>
+<script src="app.js?v=202612230252"></script>
 </body>
 </html>
