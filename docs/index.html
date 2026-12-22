@@ -16,23 +16,29 @@
 <body>
 <div class="shell">
   <aside class="rail">
-    <a class="brand" href="#map" aria-label="Ocean Bridge home">
+    <a class="brand" href="#home" aria-label="Ocean Bridge home">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#13262B"/><path d="M5 19c3-3 5-3 8 0s5 3 8 0 5-3 6-1" fill="none" stroke="#E4572E" stroke-width="2.6" stroke-linecap="round"/></svg>
-      <span><b>Ocean Bridge</b><small>Marine litter console</small></span>
+      <span><b>Ocean Bridge</b><small data-t="Marine litter console">Marine litter console</small></span>
     </a>
     <div class="region" role="radiogroup" aria-label="Region">
-      <button role="radio" data-region="jeju" aria-checked="true">Jeju</button>
-      <button role="radio" data-region="danang" aria-checked="false">Da Nang</button>
+      <button role="radio" data-region="jeju" aria-checked="true" data-t="Jeju">Jeju</button>
+      <button role="radio" data-region="danang" aria-checked="false" data-t="Da Nang">Da Nang</button>
+    </div>
+    <div class="lang" role="radiogroup" aria-label="Language">
+      <button role="radio" data-lang="en" aria-checked="true">EN</button>
+      <button role="radio" data-lang="ko" aria-checked="false">한국어</button>
+      <button role="radio" data-lang="vi" aria-checked="false">Tiếng Việt</button>
     </div>
     <nav class="nav" aria-label="Screens">
-      <a href="#map" data-view="map"><span class="n">1</span>Priority map</a>
-      <a href="#review" data-view="review"><span class="n">2</span>Detection review</a>
-      <a href="#route" data-view="route"><span class="n">3</span>Routes &amp; tasks</a>
-      <a href="#citizen" data-view="citizen"><span class="n">4</span>Citizen clean-ups</a>
+      <a href="#home" data-view="home"><span class="n">0</span><span data-t="Overview">Overview</span></a>
+      <a href="#map" data-view="map"><span class="n">1</span><span data-t="Priority map">Priority map</span></a>
+      <a href="#review" data-view="review"><span class="n">2</span><span data-t="Detection review">Detection review</span></a>
+      <a href="#route" data-view="route"><span class="n">3</span><span data-t="Routes &amp; tasks">Routes &amp; tasks</span></a>
+      <a href="#citizen" data-view="citizen"><span class="n">4</span><span data-t="Citizen clean-ups">Citizen clean-ups</span></a>
     </nav>
     <div class="rail-foot">
-      <p class="demo-note">Front-end demo. Map points are approximate; counts, dates and people are sample data.</p>
-      <button class="link" id="resetBtn" type="button">Reset demo data</button>
+      <p class="demo-note" data-t="Front-end demo. Map points are approximate; counts, dates and people are sample data.">Front-end demo. Map points are approximate; counts, dates and people are sample data.</p>
+      <button class="link" id="resetBtn" type="button" data-t="Reset demo data">Reset demo data</button>
     </div>
   </aside>
 
@@ -47,6 +53,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="data.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
