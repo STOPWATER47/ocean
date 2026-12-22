@@ -22,6 +22,10 @@
   const I18N = window.OCEAN_I18N || {}, PLACES = window.OCEAN_PLACES || {};
   const t = (k, v) => { let x = (S.lang && S.lang !== "en" && I18N[k] && I18N[k][S.lang]) || k; if (v) for (const n in v) x = x.split("{" + n + "}").join(v[n]); return x; };
   const LOC = () => ({ en: "en-GB", ko: "ko-KR", vi: "vi-VN" }[S.lang] || "en-GB");
+  /* Heroicons v2 outline 24px (MIT, tailwindlabs/heroicons) */
+  const HI = {"home": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25\"/>", "check": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m4.5 12.75 6 6 9-13.5\"/>", "camera": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z\"/><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z\"/>", "arrow-path": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99\"/>", "truck": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12\"/>", "globe-asia-australia": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12.75 3.03v.568c0 .334.148.65.405.864l1.068.89c.442.369.535 1.01.216 1.49l-.51.766a2.25 2.25 0 0 1-1.161.886l-.143.048a1.107 1.107 0 0 0-.57 1.664c.369.555.169 1.307-.427 1.605L9 13.125l.423 1.059a.956.956 0 0 1-1.652.928l-.679-.906a1.125 1.125 0 0 0-1.906.172L4.5 15.75l-.612.153M12.75 3.031a9 9 0 0 0-8.862 12.872M12.75 3.031a9 9 0 0 1 6.69 14.036m0 0-.177-.529A2.25 2.25 0 0 0 17.128 15H16.5l-.324-.324a1.453 1.453 0 0 0-2.328.377l-.036.073a1.586 1.586 0 0 1-.982.816l-.99.282c-.55.157-.894.702-.8 1.267l.073.438c.08.474.49.821.97.821.846 0 1.598.542 1.865 1.345l.215.643m5.276-3.67a9.012 9.012 0 0 1-5.276 3.67m0 0a9 9 0 0 1-10.275-4.835M15.75 9c0 .896-.393 1.7-1.016 2.25\"/>", "map-pin": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z\"/><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z\"/>", "moon": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z\"/>", "user-plus": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z\"/>", "user-minus": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M22 10.5h-6m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM4 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 10.374 21c-2.331 0-4.512-.645-6.374-1.766Z\"/>", "arrow-up-tray": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5\"/>", "sun": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z\"/>", "viewfinder-circle": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M7.5 3.75H6A2.25 2.25 0 0 0 3.75 6v1.5M16.5 3.75H18A2.25 2.25 0 0 1 20.25 6v1.5m0 9V18A2.25 2.25 0 0 1 18 20.25h-1.5m-9 0H6A2.25 2.25 0 0 1 3.75 18v-1.5M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z\"/>", "paper-airplane": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5\"/>", "map": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z\"/>", "user-group": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z\"/>"};
+  const ic = n => `<svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${HI[n]}</svg>`;
+  window.OCEAN_ICON = ic;
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   /* ---------- state ---------- */
@@ -201,12 +205,12 @@
               <label class="f">${t("Server address")}<input type="url" id="apiBase" value="${esc(S.api)}"></label>
               <div class="row"><label class="f">${t("Surface")}<select id="apiSurf"><option value="shore">${t("Shore")}</option><option value="water">${t("Water")}</option></select></label>
               <label class="f">${t("Drone image")}<input type="file" id="apiFile" accept="image/*"></label></div>
-              <div class="row"><button class="btn primary" id="apiRun">${t("Upload and detect")}</button><span class="muted" id="apiMsg"></span></div>
+              <div class="row"><button class="btn primary" id="apiRun">${ic("arrow-up-tray")}${t("Upload and detect")}</button><span class="muted" id="apiMsg"></span></div>
             </div></details>
         </div>
         <div>
           <div class="card">
-            <div class="sev"><div class="ring" style="--c:${sevCol};--v:${sev.score}"><b class="num">${sev.score}</b></div>
+            <div class="sev"><div class="ring"><svg viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="32" fill="none" stroke="var(--paper)" stroke-width="8"/><circle cx="37" cy="37" r="32" fill="none" stroke="${sevCol}" stroke-width="8" stroke-dasharray="${(sev.score / 100 * 201.06).toFixed(1)} 201.06" transform="rotate(-90 37 37)"/></svg><b class="num">${sev.score}</b></div>
               <div><b>${t("{lvl} severity", { lvl: t(sev.level.charAt(0).toUpperCase() + sev.level.slice(1)) })}</b><div class="muted" style="font-size:13.5px">${t("{n} confirmed objects, {d} days since collection. Rule-based score, recalculated as you review.", { n: sev.kept.length, d: s.days })}</div></div></div>
             <table class="dets"><thead><tr><th>${t("Type")}</th><th>${t("Conf.")}</th><th>${t("Decision")}</th></tr></thead><tbody>
               ${R.dets.map(d => `<tr class="${d.state === "keep" ? "" : "off"}" data-row="${d.id}"><td><select data-cls="${d.id}" aria-label="Type for ${d.id}">${CLS.map(c => `<option value="${esc(c.id)}" ${c.id === d.cls ? "selected" : ""}>${esc(t(c.short))}</option>`).join("")}</select></td>
@@ -214,7 +218,7 @@
                 <td><select data-state="${d.id}" aria-label="Decision for ${d.id}"><option value="keep" ${d.state === "keep" ? "selected" : ""}>${t("Confirm")}</option><option value="fp" ${d.state === "fp" ? "selected" : ""}>${t("Not litter")}</option><option value="dup" ${d.state === "dup" ? "selected" : ""}>${t("Duplicate")}</option></select></td></tr>`).join("")}
             </tbody></table>
             <div class="row" style="margin-top:12px;justify-content:space-between"><span class="muted" style="font-size:13px">${t("{n} removed", { n: R.dets.filter(d => d.state !== "keep").length })}</span>
-              <button class="btn accent" id="approve">${t("Approve {n} objects", { n: sev.kept.length })}</button></div>
+              <button class="btn accent" id="approve">${ic("check")}${t("Approve {n} objects", { n: sev.kept.length })}</button></div>
           </div>
         </div>
       </div>`;
@@ -380,8 +384,8 @@
       <div class="u" data-mode="${mode}">
         <div class="u-top">
           <div><h1>${t("Clean up the coast with us")}</h1><p>${t("Pick a clean-up near you, join with one tap, and send before/after photos for points.")} <span class="sample">${t("Sample events and people")}</span></p></div>
-          <div class="row"><label class="u-me">${av("ME", true)}<span>${t(UI.myPhoto ? "Change my photo" : "Add my photo")}</span><input type="file" accept="image/*" id="myPhoto"></label>
-          <button class="u-mode" id="uMode" >${t(mode === "dark" ? "Light mode" : "Dark mode")}</button></div>
+          <div class="row"><label class="u-me">${av("ME", true)}<span>${ic("camera")}${t(UI.myPhoto ? "Change my photo" : "Add my photo")}</span><input type="file" accept="image/*" id="myPhoto"></label>
+          <button class="u-mode" id="uMode" >${ic(mode === "dark" ? "sun" : "moon")}${t(mode === "dark" ? "Light mode" : "Dark mode")}</button></div>
         </div>
         <div class="u-stats">
           <div class="u-card"><small>${t("Clean-ups this week")}</small><b class="num">${evs.length}</b><span>${esc(t(region().name))}</span></div>
@@ -392,7 +396,7 @@
           <div class="u-card tl">
             <div class="row" style="justify-content:space-between"><h2>${t("Clean-up timeline")}</h2><span class="u-muted">${t("{a} to {b}", { a: hh(H0), b: hh(H1) })}</span></div>
             <div class="tl-body">
-              ${dates.map(d => `<div class="tl-row"><span class="tl-d">${dlabel(d)}</span><div class="tl-lane">
+              ${dates.map(d => `<div class="tl-row"><span class="tl-d">${dlabel(d)}</span><div class="tl-lane">${[0, 1, 2, 3, 4, 5, 6].map(g => `<i class="tl-g" style="left:${g / 6 * 100}%"></i>`).join("")}
                 ${evs.filter(e => e.date === d).map(e => { const ps = people(e), k = KIND[e.kind];
                   return `<button class="pill${e.id === UI.ev ? " on" : ""}" data-ev="${e.id}" style="--c:${k[1]};left:${(e.start - H0) / span * 100}%;width:${(e.end - e.start) / span * 100}%" title="${esc(segById(e.seg).name)}, ${t("{a} to {b}", { a: hh(e.start), b: hh(e.end) })}">
                     <span class="stack">${ps.slice(0, (e.end - e.start) >= 3 ? 4 : 2).map(t => av(t, t === "ME")).join("")}</span><span class="cnt">${S.events[e.id].joined}</span></button>`; }).join("")}
@@ -408,7 +412,7 @@
               <p class="u-muted">${dlabel(sel.date)} · ${t("{a} to {b}", { a: hh(sel.start), b: hh(sel.end) })} · ${esc(sel.host)}</p>
               <div class="row"><span class="stack big">${people(sel).slice(0, 6).map(t => av(t, t === "ME")).join("")}</span><span class="u-muted num">${t("{a} of {b} joined", { a: st.joined, b: sel.spots })}</span></div>
               <div class="meter u-meter"><i style="width:${Math.min(100, st.joined / sel.spots * 100)}%"></i></div>
-              <button class="u-btn${st.me ? " ghost" : ""}" data-join="${sel.id}" ${!st.me && st.joined >= sel.spots ? "disabled" : ""}>${t(st.me ? "Leave this clean-up" : "Join this clean-up")}</button>
+              <button class="u-btn${st.me ? " ghost" : ""}" data-join="${sel.id}" ${!st.me && st.joined >= sel.spots ? "disabled" : ""}>${ic(st.me ? "user-minus" : "user-plus")}${t(st.me ? "Leave this clean-up" : "Join this clean-up")}</button>
             </div>
           </div>
         </div>
@@ -421,7 +425,7 @@
               <div class="drop">${UI.proof.after ? `<img src="${UI.proof.after}" alt="">` : t("After photo") + "<br>" + t("tap to choose")}<input type="file" accept="image/*" data-ph="after" aria-label="After photo"></div>
             </div>
             <div class="row" style="margin-top:12px;align-items:flex-end"><label class="f u-f">${t("Bags filled")}<input type="number" id="pBags" min="1" value="2" style="width:90px"></label>
-              <button class="u-btn" id="pSend" ${UI.proof.before && UI.proof.after ? "" : "disabled"}>${t("Send for review")}</button></div>
+              <button class="u-btn" id="pSend" ${UI.proof.before && UI.proof.after ? "" : "disabled"}>${ic("paper-airplane")}${t("Send for review")}</button></div>
             <p class="u-muted" style="font-size:13px;margin:8px 0 0">${t("Photos stay in this browser for the demo.")}</p>
           </div>
           <div class="u-card">
@@ -470,13 +474,14 @@
     const W = 520, Hh = 120, ids = here.map(x => x.id);
     const pts = here.map((x, k) => [k / Math.max(1, here.length - 1) * W, Hh - (x.counts ? total(x.counts) : 0) / Math.max(1, ...here.map(y => y.counts ? total(y.counts) : 0)) * (Hh - 14)]);
     const line = pts.map((q, k) => (k ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
+    const NAVI = { map: "map", review: "viewfinder-circle", route: "truck", citizen: "user-group" };
     const navs = [["map", "Priority map"], ["review", "Detection review"], ["route", "Routes & tasks"], ["citizen", "Citizen clean-ups"]];
     $("#view").innerHTML = `
       <div class="sg">
         <div class="sg-hero" style="--photo:url('${PHOTO.hero}')">
           <header class="sg-top">
             <a class="sg-brand" href="#home">Ocean Bridge</a>
-            <nav>${navs.map(([k, l]) => `<a href="#${k}">${esc(t(l))}</a>`).join("")}</nav>
+            <nav>${navs.map(([k, l]) => `<a href="#${k}">${ic(NAVI[k])}${esc(t(l))}</a>`).join("")}</nav>
             <div class="sg-tools">
               <div class="sg-seg" role="radiogroup" aria-label="Region">${Object.entries(D.regions).map(([k, r]) => `<button role="radio" data-hregion="${k}" aria-checked="${S.region === k}">${esc(t(r.name))}</button>`).join("")}</div>
               <div class="sg-seg" role="radiogroup" aria-label="Language">${[["en", "EN"], ["ko", "한"], ["vi", "VI"]].map(([k, l]) => `<button role="radio" data-hlang="${k}" aria-checked="${(S.lang || "en") === k}">${l}</button>`).join("")}</div>
@@ -484,7 +489,7 @@
           </header>
           <div class="sg-word" aria-label="OCEAN"><span class="a" aria-hidden="true">OCEAN</span><span class="b" aria-hidden="true">OCEAN</span></div>
           <p class="sg-sub">${t("Marine litter watch for Jeju and Da Nang")}</p>
-          <a class="sg-pill" href="#map">${t("View dashboard")}</a>
+          <a class="sg-pill" href="#map">${ic("map")}${t("View dashboard")}</a>
           <section class="sg-panel">
             <div class="sg-left">
               <h2>${t("Today in {r}", { r: esc(t(region().name)) })}</h2>
@@ -513,7 +518,7 @@
             <div class="sg-right">
               <h2>${t("Where to look")}</h2>
               <p class="sg-muted">${t("Red marks the segments to check first")}</p>
-              <div class="sg-map"><div id="hmap"></div><a class="sg-mini" href="#map">${t("View full map")}</a></div>
+              <div class="sg-map"><div id="hmap"></div><a class="sg-mini" href="#map">${ic("map")}${t("View full map")}</a></div>
             </div>
           </section>
         </div>
@@ -521,7 +526,7 @@
           <div class="sg-help-in">
             <h2>${t("What you can do")}</h2>
             <ul>${[["Carry a refillable bottle.", "PET bottles are the item we find most often."], ["Skip foam takeaway boxes.", "Styrofoam breaks into small pieces that are hard to pick up."], ["Take your litter home from the beach.", "Wind and tide carry it back into the sea."], ["Tell the harbour office about lost nets and buoys.", "Fishing gear is the most dangerous litter for sea animals."]].map(([a, b]) => `<li>${t(a)}<small>${t(b)}</small></li>`).join("")}</ul>
-            <a class="sg-pill" href="#citizen">${t("Join a clean-up")}</a>
+            <a class="sg-pill" href="#citizen">${ic("user-group")}${t("Join a clean-up")}</a>
           </div>
         </section>
       </div>`;
@@ -555,6 +560,8 @@
   }
   window.addEventListener("hashchange", () => { render(); $("#view").focus({ preventScroll: true }); window.scrollTo(0, 0); });
   $$(".region button").forEach(b => b.onclick = () => { S.region = b.dataset.region; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; save(); render(); });
+  $$(".nav a").forEach(a => { const k = { home: "home", map: "map", review: "viewfinder-circle", route: "truck", citizen: "user-group" }[a.dataset.view]; const n = a.querySelector(".n"); if (k && n) n.outerHTML = ic(k); });
+  { const rb = $("#resetBtn"); if (rb) rb.insertAdjacentHTML("afterbegin", ic("arrow-path")); }
   $$(".lang button").forEach(b => b.onclick = () => { S.lang = b.dataset.lang; UI.ev = UI.ev; save(); render(); });
   $("#resetBtn").onclick = () => { const lg = S.lang; S = fresh(); S.lang = lg; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; save(); toast(t("Demo data reset.")); render(); };
   render();

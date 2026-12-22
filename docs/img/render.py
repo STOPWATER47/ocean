@@ -1,9 +1,10 @@
 import numpy as np, cv2, sys
 rng=np.random.default_rng(7)
-W,H=2000,1260
+import os as _o
+W,H=2000,(1640 if _o.environ.get('MODE','hero')=='hero' else 1260)
 import os
 MODE=os.environ.get('MODE','hero')
-SURF=int(H*0.28) if MODE=='hero' else 60
+SURF=352 if MODE=='hero' else 60
 def fbm(w,h,octs=(4,8,16,32,64),seed=0,aspect=1.0):
     r=np.random.default_rng(seed); out=np.zeros((h,w),np.float32); amp=1;tot=0
     for o in octs:
@@ -117,6 +118,9 @@ v=1-0.28*(((x-0.5)/0.7)**2+((y-0.55)/0.9)**2)
 img*=np.clip(v,0.6,1)[...,None]
 img+= (rng.random((H,W,1)).astype(np.float32)-0.5)*0.018
 img=np.clip(img,0,1)
+if MODE=='hero':
+    k=np.clip((y-0.80)/0.2,0,1)[...,None]
+    img=img*(1-k)+np.array(C('#092C5A'),np.float32)*k
 out=(img[...,::-1]*255).astype(np.uint8)
 name='hero' if MODE=='hero' else 'help'
 cv2.imwrite(name+'.jpg',out,[cv2.IMWRITE_JPEG_QUALITY,84])
