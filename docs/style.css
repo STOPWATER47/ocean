@@ -378,3 +378,5 @@ body[data-view="home"] .main { padding: 0; }
 #view:focus, #view:focus-visible { outline: none; }
 .sg-brand { display: inline-flex; align-items: center; gap: 8px; }
 .sg-brand svg { width: 30px; height: 30px; flex: none; }
+.sg-fish { position: absolute; left: 57.5%; top: -1%; width: .36em; height: auto; transform: rotate(-8deg); filter: drop-shadow(0 6px 10px rgba(3, 20, 50, .45)); pointer-events: none; }
+@media (max-width: 760px) { .sg-fish { top: -10%; } }

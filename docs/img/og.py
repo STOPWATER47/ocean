@@ -2,7 +2,7 @@ from PIL import Image, ImageDraw, ImageFont
 F='/home/claude/w/font/'
 bg=Image.open('hero.jpg').convert('RGB')
 W=1200; bg=bg.resize((W,int(bg.height*W/bg.width)),Image.LANCZOS)
-surf=int(352*W/2000)            # water line in px
+surf=int(422*W/2400)            # water line in px
 top=surf-250                     # shift crop so the word sits higher in frame
 img=bg.crop((0,max(0,top),W,max(0,top)+630)); surf-=max(0,top)
 d=ImageDraw.Draw(img)
@@ -37,11 +37,7 @@ s='MARINE LITTER WATCH FOR JEJU AND DA NANG'
 # letter-spaced subtitle
 sp=4; widths=[d.textlength(ch,font=sub)+sp for ch in s]; sx=(W-sum(widths)+sp)/2; sy=surf+150
 for ch,w in zip(s,widths): d.text((sx,sy),ch,font=sub,fill=(232,244,255)); sx+=w
-tag=ImageFont.truetype(F+'Pretendard-Bold.otf',24)
-t='Find litter from the sky, clean it with people'
-tw2=d.textlength(t,font=tag); px,py=(W-tw2)/2,sy+70
-P=Image.new('RGBA',base.size,(0,0,0,0)); ImageDraw.Draw(P).rounded_rectangle((px-22,py-10,px+tw2+22,py+40),radius=30,outline=(255,255,255,235),width=2,fill=(255,255,255,40))
-base=Image.alpha_composite(base,P); d=ImageDraw.Draw(base)
-d.text((px,py),t,font=tag,fill=(255,255,255))
+fish=Image.open('fish.png').convert('RGBA'); fw=int(250*0.36); fish=fish.resize((fw,int(fish.height*fw/fish.width)),Image.LANCZOS).rotate(8,expand=True,resample=Image.BICUBIC)
+base.alpha_composite(fish,(int(x+bb[0]+tw*0.575),int(surf-th//2-int(th*0.25))))
 base.convert('RGB').save('og.png',optimize=False)
 print(base.size, surf)

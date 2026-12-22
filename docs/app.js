@@ -116,7 +116,7 @@
       .filter(s => UI.cls === "all" || (s.counts && s.counts[CLS.findIndex(c => c.id === UI.cls)] > 0))
       .sort((a, b) => { const pa = priority(a), pb = priority(b); return (pa ? "P0P1P2P3".indexOf(pa) : 9) - (pb ? "P0P1P2P3".indexOf(pb) : 9) || b.days - a.days; });
     $("#view").innerHTML = `
-      <div class="head"><div><h1>${t("Priority map")}</h1><p>${esc(t('Which coastal segment should we check or clean first? Priority comes from what was seen there and how long since the last collection. Segments nobody has looked at stay "Not observed", which is different from "no litter".'))}</p></div></div>
+      <div class="head"><div><h1>${t("Priority map")}</h1><p>${esc(t('Which coastal segment should we check or clean first? Priority comes from what was seen there and how long since the last collection. Segments nobody has checked yet are marked "Not observed".'))}</p></div></div>
       <div class="map-wrap">
         <div class="mapbox" id="map"></div>
         <div>
@@ -406,7 +406,7 @@
     $("#view").innerHTML = `
       <div class="u" data-mode="${mode}">
         <div class="u-top">
-          <div><h1>${t("Clean up the coast with us")}</h1><p>${t("Pick a clean-up near you, join with one tap, and send before/after photos for points.")} <span class="sample">${t("Sample events and people")}</span></p></div>
+          <div><h1>${t("Clean-ups near you")}</h1><p>${t("Pick a clean-up near you, join with one tap, and send before/after photos for points.")} <span class="sample">${t("Sample events and people")}</span></p></div>
           <div class="row"><label class="u-me">${av("ME", true)}<span>${ic("camera")}${t(UI.myPhoto ? "Change my photo" : "Add my photo")}</span><input type="file" accept="image/*" id="myPhoto"></label>
           <button class="u-mode" id="uMode" >${ic(mode === "dark" ? "sun" : "moon")}${t(mode === "dark" ? "Light mode" : "Dark mode")}</button></div>
         </div>
@@ -510,7 +510,7 @@
               <div class="sg-seg" role="radiogroup" aria-label="Language">${[["en", "EN"], ["ko", "한"], ["vi", "VI"]].map(([k, l]) => `<button role="radio" data-hlang="${k}" aria-checked="${(S.lang || "en") === k}">${l}</button>`).join("")}</div>
             </div>
           </header>
-          <div class="sg-word" aria-label="OCEAN"><span class="a" aria-hidden="true">OCEAN</span><span class="b" aria-hidden="true">OCEAN</span></div>
+          <div class="sg-word" aria-label="OCEAN"><span class="a" aria-hidden="true">OCEAN</span><span class="b" aria-hidden="true">OCEAN</span><img class="sg-fish" src="img/clownfish.webp" alt="" width="360" height="303"></div>
           <p class="sg-sub">${t("Marine litter watch for Jeju and Da Nang")}</p>
           <a class="sg-pill" href="#map">${ic("map")}${t("View dashboard")}</a>
           <section class="sg-panel">
@@ -539,7 +539,7 @@
               </div>
             </div>
             <div class="sg-right">
-              <h2>${t("Where to look")}</h2>
+              <h2>${t("Priority map")}</h2>
               <p class="sg-muted">${t("Red marks the segments to check first")}</p>
               <div class="sg-map"><div id="hmap"></div><a class="sg-mini" href="#map">${ic("map")}${t("View full map")}</a></div>
             </div>

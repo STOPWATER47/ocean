@@ -24,3 +24,10 @@ Map points are approximate; counts, dates, events and points are made up for the
 In **Detection review**, open "Use the team's detection server", set the address of the FastAPI app (default `http://127.0.0.1:8000`),
 choose an image and press **Upload and detect**. It calls `POST /api/observations` and `POST /api/observations/{id}/detect`
 and shows the returned image and boxes. Class names follow the server: PET bottle, Polystyrene/Styrofoam, Net, Buoy, Other.
+
+## Image credits
+
+The overview background and the clownfish are made from free Unsplash photos (Unsplash License), colour-graded and composited in `img/comp.py` and `img/fish.py`:
+- coral split shot: photo-1719754522656-10b30c29b598
+- rock split shot: photo-1641149751809-abb6c11c5a45
+- clownfish: photo-1779122626145-284aeb796d84
