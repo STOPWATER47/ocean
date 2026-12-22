@@ -366,13 +366,13 @@ body[data-view="home"] .main { padding: 0; }
 .lang { background: #0C1B1F; padding: 3px; gap: 2px; }
 .lang button { border-color: transparent; }
 .sg-mini { border-radius: var(--r-btn); }
-.hi { width: 18px; height: 18px; flex: none; vertical-align: -4px; }
+.hicon { width: 18px; height: 18px; flex: none; vertical-align: -4px; }
 .btn, .u-btn, .u-mode, .sg-pill, .sg-mini, .link { display: inline-flex; align-items: center; gap: 6px; }
-.btn.sm .hi, .u-btn.sm .hi, .sg-mini .hi { width: 15px; height: 15px; }
+.btn.sm .hicon, .u-btn.sm .hicon, .sg-mini .hicon { width: 15px; height: 15px; }
 .sg-pill { display: flex; width: max-content; }
 .sg-top nav a { display: inline-flex; align-items: center; gap: 6px; }
-.sg-top nav .hi { width: 17px; height: 17px; }
-.nav a .hi { width: 20px; height: 20px; color: #8FA6AA; }
-.nav a[aria-current="page"] .hi, .nav a.on .hi { color: #fff; }
+.sg-top nav .hicon { width: 17px; height: 17px; }
+.nav a .hicon { width: 20px; height: 20px; color: #8FA6AA; }
+.nav a[aria-current="page"] .hicon, .nav a.on .hicon { color: #fff; }
 .u-me span { display: inline-flex; align-items: center; gap: 6px; }
 #view:focus, #view:focus-visible { outline: none; }
