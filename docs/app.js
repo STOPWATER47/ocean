@@ -457,60 +457,88 @@
   }
 
   /* ---------- 0. overview (landing) ---------- */
+  const PHOTO = {
+    hero: "https://images.unsplash.com/photo-1668110648714-1070e851f855?auto=format&fit=crop&w=2000&q=70",
+    help: "https://images.unsplash.com/photo-1560364897-91578ff41817?auto=format&fit=crop&w=2000&q=70"
+  };
   function viewHome() {
-    const all = Object.values(D.regions).flatMap(r => r.segments.map(x => Object.assign({}, x, S.seg[x.id])));
     const here = segs();
-    const objs = here.filter(x => x.counts && x.status !== "unobserved").reduce((a, x) => a + total(x.counts), 0);
-    const kg = S.tasks.filter(x => x.region === S.region && x.status === "collected").reduce((a, x) => a + x.kg, 0);
+    const seen = here.filter(x => x.counts && x.status !== "unobserved");
+    const objs = seen.reduce((a, x) => a + total(x.counts), 0);
     const joined = D.events[S.region].reduce((a, e) => a + S.events[e.id].joined, 0);
     const hot = here.filter(priority).sort((a, b) => "P0P1P2P3".indexOf(priority(a)) - "P0P1P2P3".indexOf(priority(b)) || b.days - a.days).slice(0, 4);
-    const steps = [["sat", "Satellite screening", "Sentinel-2 flags coastal segments to check"], ["drone", "Drone + AI detection", "YOLO finds PET, foam, nets and buoys"], ["eye", "Human review", "Staff confirm boxes before anything counts"], ["route", "Collection route", "Visit order, people and measured kg"], ["people", "Citizen clean-ups", "Residents join safe segments for points"]];
-    const ic = {
-      sat: '<path d="M7 17l-3 3M14 4l6 6-4 4-6-6zM10 8l-4 4 6 6 4-4M17 3l4 4" />',
-      drone: '<circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7 7l3 3h4l3-3M7 17l3-3h4l3 3"/><rect x="10" y="10" width="4" height="4" rx="1"/>',
-      eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-      route: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 000-6H9a3 3 0 010-6h6.5"/>',
-      people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6 0 4.6 1.7 5.3 4.4"/>'
-    };
+    const byCls = CLS.map((c, k) => ({ c, n: seen.reduce((a, x) => a + (x.counts[k] || 0), 0) }));
+    const maxC = Math.max(1, ...byCls.map(x => x.n));
+    // area chart: objects per segment in ID order, confirmed vs all seen
+    const W = 520, Hh = 120, ids = here.map(x => x.id);
+    const pts = here.map((x, k) => [k / Math.max(1, here.length - 1) * W, Hh - (x.counts ? total(x.counts) : 0) / Math.max(1, ...here.map(y => y.counts ? total(y.counts) : 0)) * (Hh - 14)]);
+    const line = pts.map((q, k) => (k ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
+    const navs = [["map", "Priority map"], ["review", "Detection review"], ["route", "Routes & tasks"], ["citizen", "Citizen clean-ups"]];
     $("#view").innerHTML = `
-      <div class="home">
-        <section class="hero">
-          <div class="rays" aria-hidden="true"></div>
-          <div class="bubbles" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--d:${6 + (i % 5) * 2}s;--s:${4 + (i % 4) * 3}px;animation-delay:-${i * 0.9}s"></i>`).join("")}</div>
-          <svg class="drone" viewBox="0 0 160 70" aria-hidden="true"><g fill="#F4FAFF" stroke="#0B3157" stroke-width="1.4"><ellipse cx="22" cy="12" rx="20" ry="3.2" class="prop"/><ellipse cx="138" cy="12" rx="20" ry="3.2" class="prop"/><path d="M22 14v8h116v-8" fill="none"/><rect x="56" y="18" width="48" height="16" rx="7"/><rect x="72" y="34" width="16" height="8" rx="3"/><circle cx="80" cy="45" r="4" fill="#0B3157"/></g></svg>
-          <div class="beam" aria-hidden="true"></div>
-          <div class="litter" aria-hidden="true">${[["bottle", 9, 70, -18, 1], ["foam", 20, 82, 0, 0], ["net", 78, 72, 0, 1], ["bottle", 88, 84, 32, 0], ["buoy", 66, 88, 0, 0], ["bottle", 33, 90, 70, 0]].map(([k, x, y, r, box]) => `<span class="lt ${k}${box ? " boxed" : ""}" style="left:${x}%;top:${y}%;--r:${r}deg">${{ bottle: '<svg viewBox="0 0 14 34"><rect x="2" y="9" width="10" height="23" rx="3"/><rect x="4.5" y="2" width="5" height="8" rx="1.5"/></svg>', foam: '<svg viewBox="0 0 30 20"><path d="M2 6l8-4h18v12l-8 4H2z"/></svg>', net: '<svg viewBox="0 0 34 26"><path d="M2 4c10 6 20-4 30 2M2 12c10 6 20-4 30 2M2 20c10 6 20-4 30 2M8 2v22M17 2v22M26 2v22" fill="none"/></svg>', buoy: '<svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9"/></svg>' }[k]}${box ? `<em>${k === "net" ? "Net 81" : "PET 92"}</em>` : ""}</span>`).join("")}</div>
-          <svg class="floor" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 C120 80 200 130 320 100 S520 60 640 105 S860 140 980 95 S1140 70 1200 100 V160 H0Z" fill="#06223A"/><path d="M0 140 C160 115 260 150 420 130 S700 110 860 140 S1100 125 1200 135 V160 H0Z" fill="#041826"/></svg>
-          <div class="hero-in">
-            <div class="word" aria-label="OCEAN"><span class="top">OCEAN</span><span class="bot" aria-hidden="true">OCEAN</span>
-              <svg class="wave" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 Q 50 8 100 20 T 200 20 T 300 20 T 400 20 T 500 20 T 600 20 T 700 20 T 800 20 T 900 20 T 1000 20" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="3"/></svg></div>
-            <p class="tagline">${t("Find litter from the sky, clean it with people")}</p>
-            <p class="sub">${t("Ocean Bridge · marine litter platform for {r}", { r: t(region().name) })}</p>
-            <div class="cta"><a class="glass-btn" href="#map">${t("Open the console")}</a><a class="glass-btn solid" href="#citizen">${t("Join a clean-up")}</a></div>
-          </div>
-        </section>
-        <section class="glass-wrap">
-          <div class="glass big">
-            <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h2>${t("Today in {r}", { r: t(region().name) })}</h2><p class="g-sub">${t("Live numbers from this demo. Sample data.")}</p></div></div>
-            <div class="g-stats">
-              <div class="g-card"><b class="num">${here.length}</b><span>${t("coastal segments watched")}</span></div>
-              <div class="g-card"><b class="num">${objs}</b><span>${t("litter objects confirmed")}</span></div>
-              <div class="g-card"><b class="num">${kg ? kg.toFixed(1) : 0}<small> kg</small></b><span>${t("collected, measured on a scale")}</span></div>
-              <div class="g-card"><b class="num">${joined}</b><span>${t("citizens joined clean-ups")}</span></div>
+      <div class="sg">
+        <div class="sg-hero" style="--photo:url('${PHOTO.hero}')">
+          <header class="sg-top">
+            <a class="sg-brand" href="#home">Ocean Bridge</a>
+            <nav>${navs.map(([k, l]) => `<a href="#${k}">${esc(t(l))}</a>`).join("")}</nav>
+            <div class="sg-tools">
+              <div class="sg-seg" role="radiogroup" aria-label="Region">${Object.entries(D.regions).map(([k, r]) => `<button role="radio" data-hregion="${k}" aria-checked="${S.region === k}">${esc(t(r.name))}</button>`).join("")}</div>
+              <div class="sg-seg" role="radiogroup" aria-label="Language">${[["en", "EN"], ["ko", "한"], ["vi", "VI"]].map(([k, l]) => `<button role="radio" data-hlang="${k}" aria-checked="${(S.lang || "en") === k}">${l}</button>`).join("")}</div>
             </div>
-            <div class="g-pipe">${STATUSES.map(([k, l]) => `<div style="--c:${SCOL[k]}"><b class="num">${here.filter(x => x.status === k).length}</b><span>${t(l)}</span></div>`).join("")}</div>
+          </header>
+          <div class="sg-word" aria-label="OCEAN"><span class="a" aria-hidden="true">OCEAN</span><span class="b" aria-hidden="true">OCEAN</span></div>
+          <p class="sg-sub">${t("Marine litter watch for Jeju and Da Nang")}</p>
+          <a class="sg-pill" href="#map">${t("View dashboard")}</a>
+          <section class="sg-panel">
+            <div class="sg-left">
+              <h2>${t("Today in {r}", { r: esc(t(region().name)) })}</h2>
+              <p class="sg-muted">${t("Every object here was checked by a person. Sample data.")}</p>
+              <div class="sg-stats">
+                <div><b class="num">${objs}</b><small>${t("objects")}</small><span>${t("Litter confirmed")}</span></div>
+                <div><b class="num">${here.length}</b><small>${t("segments")}</small><span>${t("Coast watched")}</span></div>
+                <div><b class="num">${joined}</b><small>${t("people")}</small><span>${t("Joined clean-ups")}</span></div>
+              </div>
+              <div class="sg-row">
+                <div class="sg-box chart">
+                  <div class="sg-head"><b>${t("Objects by segment")}</b><span class="sg-key"><i></i>${esc(t(region().name))}</span></div>
+                  <svg viewBox="0 -6 ${W} ${Hh + 26}" preserveAspectRatio="none" aria-hidden="true">
+                    ${[0, 1, 2].map(g => `<line x1="0" x2="${W}" y1="${g * (Hh / 3) + 14}" y2="${g * (Hh / 3) + 14}" />`).join("")}
+                    <path class="fill" d="${line} L${W} ${Hh} L0 ${Hh} Z"/><path class="ln" d="${line}"/>
+                    ${pts.map((q, k) => `<text x="${q[0]}" y="${Hh + 16}" text-anchor="${k === 0 ? "start" : k === pts.length - 1 ? "end" : "middle"}">${k % 2 ? "" : ids[k].slice(3)}</text>`).join("")}
+                  </svg>
+                  <div class="sg-types">${byCls.map(({ c, n }) => `<span><i style="background:${c.color};width:${Math.max(4, n / maxC * 46)}px"></i>${esc(t(c.short))} <b class="num">${n}</b></span>`).join("")}</div>
+                </div>
+                <div class="sg-box">
+                  <div class="sg-head"><b>${t("Check first")}</b></div>
+                  <ol class="sg-hot">${hot.map(x => `<li><a href="#map" data-go="${x.id}"><em>${priority(x)}</em><span>${esc(x.name)}<small>${t("{d} days since collection", { d: x.days })}</small></span></a></li>`).join("")}</ol>
+                </div>
+              </div>
+            </div>
+            <div class="sg-right">
+              <h2>${t("Where to look")}</h2>
+              <p class="sg-muted">${t("Red marks the segments to check first")}</p>
+              <div class="sg-map"><div id="hmap"></div><a class="sg-mini" href="#map">${t("View full map")}</a></div>
+            </div>
+          </section>
+        </div>
+        <section class="sg-help" style="--photo:url('${PHOTO.help}')">
+          <div class="sg-help-in">
+            <h2>${t("What you can do")}</h2>
+            <ul>${[["Carry a refillable bottle.", "PET bottles are the item we find most often."], ["Skip foam takeaway boxes.", "Styrofoam breaks into small pieces that are hard to pick up."], ["Take your litter home from the beach.", "Wind and tide carry it back into the sea."], ["Tell the harbour office about lost nets and buoys.", "Fishing gear is the most dangerous litter for sea animals."]].map(([a, b]) => `<li>${t(a)}<small>${t(b)}</small></li>`).join("")}</ul>
+            <a class="sg-pill" href="#citizen">${t("Join a clean-up")}</a>
           </div>
-          <div class="glass side">
-            <h2>${t("Check first")}</h2>
-            <ol class="hot">${hot.map(x => `<li><a href="#map" data-go="${x.id}">${prioTag(priority(x))}<span><b>${esc(x.name)}</b><small>${t("{id} · {d} days since collection", { id: x.id, d: x.days })}</small></span></a></li>`).join("")}</ol>
-          </div>
-          <div class="glass flow">
-            <h2>${t("How it works")}</h2>
-            <ol class="steps">${steps.map(([k, a, b]) => `<li><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg></span><b>${t(a)}</b><small>${t(b)}</small></li>`).join("")}</ol>
-          </div>
+          <p class="sg-credit">${t("Photos")}: Janek Valdsalu, Fernando Jorge / Unsplash</p>
         </section>
       </div>`;
     $$("[data-go]").forEach(a => a.onclick = () => { UI.selected = a.dataset.go; });
+    $$("[data-hregion]").forEach(b => b.onclick = () => { S.region = b.dataset.hregion; save(); render(); });
+    $$("[data-hlang]").forEach(b => b.onclick = () => { S.lang = b.dataset.hlang; save(); render(); });
+    const m = makeMap($("#hmap"), { tiles: "dark_nolabels" });
+    if (m) {
+      m.zoomControl.remove(); m.attributionControl.setPrefix(false); m.setZoom(region().zoom - 1);
+      here.forEach(x => { const pr = priority(x), hotc = pr === "P0" || pr === "P1";
+        L.circleMarker([x.lat, x.lng], { radius: hotc ? 6 : 4, color: hotc ? "#FF5A4E" : "#BFE3FF", weight: hotc ? 6 : 1, opacity: hotc ? .35 : .8, fillColor: hotc ? "#FF3B30" : "#BFE3FF", fillOpacity: 1 }).addTo(m).bindTooltip(esc(x.name)); });
+      setTimeout(() => m.invalidateSize(), 60);
+    }
   }
 
   /* ---------- routing ---------- */
@@ -522,7 +550,7 @@
     $$(".region button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.region === S.region)));
     renderPipe();
     document.body.dataset.view = view;
-    if ((view === "review" || view === "home") && UI.map) { UI.map.remove(); UI.map = null; }
+    if (view === "review" && UI.map) { UI.map.remove(); UI.map = null; }
     VIEWS[view]();
     document.title = t({ home: "Overview", map: "Priority map", review: "Detection review", route: "Routes & tasks", citizen: "Citizen clean-ups" }[view]) + " · Ocean Bridge";
     document.documentElement.lang = S.lang || "en";
