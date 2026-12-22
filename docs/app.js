@@ -83,10 +83,14 @@
     if (!window.L) { el.innerHTML = `<div class="map-off">${t("The map could not load. Check the internet connection; everything else on this screen still works.")}</div>`; return null; }
     const r = region();
     const m = L.map(el, { zoomControl: true, attributionControl: true }).setView(r.center, r.zoom);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/" + ((opts && opts.tiles) || "light_all") + "/{z}/{x}/{y}{r}.png", {
-      maxZoom: 18, subdomains: "abcd",
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>'
-    }).addTo(m);
+    // Key-free basemaps: OpenStreetMap for the admin map, Esri gray canvas for the light/dark user maps.
+    const kind = (opts && opts.tiles) || "light_all";
+    const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+    const esriAttr = 'Tiles &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors';
+    const layer = /voyager/.test(kind)
+      ? ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }]
+      : [ESRI + (/dark/.test(kind) ? "World_Dark_Gray_Base" : "World_Light_Gray_Base") + "/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: esriAttr }];
+    L.tileLayer(layer[0], layer[1]).addTo(m);
     UI.map = m;
     if (opts && opts.fit) setTimeout(() => m.invalidateSize(), 50);
     return m;
