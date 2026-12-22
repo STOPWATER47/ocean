@@ -457,10 +457,7 @@
   }
 
   /* ---------- 0. overview (landing) ---------- */
-  const PHOTO = {
-    hero: "https://images.unsplash.com/photo-1668110648714-1070e851f855?auto=format&fit=crop&w=2000&q=70",
-    help: "https://images.unsplash.com/photo-1560364897-91578ff41817?auto=format&fit=crop&w=2000&q=70"
-  };
+  const PHOTO = { hero: "img/hero.jpg", help: "img/help.jpg" };
   function viewHome() {
     const here = segs();
     const seen = here.filter(x => x.counts && x.status !== "unobserved");
@@ -526,7 +523,6 @@
             <ul>${[["Carry a refillable bottle.", "PET bottles are the item we find most often."], ["Skip foam takeaway boxes.", "Styrofoam breaks into small pieces that are hard to pick up."], ["Take your litter home from the beach.", "Wind and tide carry it back into the sea."], ["Tell the harbour office about lost nets and buoys.", "Fishing gear is the most dangerous litter for sea animals."]].map(([a, b]) => `<li>${t(a)}<small>${t(b)}</small></li>`).join("")}</ul>
             <a class="sg-pill" href="#citizen">${t("Join a clean-up")}</a>
           </div>
-          <p class="sg-credit">${t("Photos")}: Janek Valdsalu, Fernando Jorge / Unsplash</p>
         </section>
       </div>`;
     $$("[data-go]").forEach(a => a.onclick = () => { UI.selected = a.dataset.go; });
