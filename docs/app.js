@@ -90,7 +90,7 @@
     const layer = /voyager/.test(kind)
       ? ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }]
       : [ESRI + (/dark/.test(kind) ? "World_Dark_Gray_Base" : "World_Light_Gray_Base") + "/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: esriAttr }];
-    L.tileLayer(layer[0], layer[1]).addTo(m);
+    if (kind !== "none") L.tileLayer(layer[0], layer[1]).addTo(m);
     UI.map = m;
     if (opts && opts.fit) setTimeout(() => m.invalidateSize(), 50);
     return m;
@@ -489,11 +489,19 @@
     const rank = x => "P0P1P2P3".indexOf(priority(x));
     const hot = here.filter(priority).sort((a, b) => rank(a) - rank(b) || b.days - a.days);
     // chart: objects per segment this week, and a sample of last week
-    const now = here.map(x => x.counts ? total(x.counts) : 0);
-    const last = now.map((v, k) => Math.max(0, Math.round(v * .7 + ((k * 37) % 7) - 3)));
+    const raw = here.map(x => x.counts ? total(x.counts) : 0);
+    const smooth = a => a.map((v, k) => (a[k - 1] ?? v) * .25 + v * .5 + (a[k + 1] ?? v) * .25);
+    const now = smooth(raw), last = smooth(raw.map((v, k) => Math.max(0, v * .72 + ((k * 37) % 7) - 3)));
     $("#view").innerHTML = `
       <section class="hm">
-        <div class="hm-word" aria-label="CLEANUP"><span class="a" aria-hidden="true">CLEANUP</span><span class="b" aria-hidden="true">CLEANUP</span><img class="hm-fish" src="img/clownfish.webp" alt="" width="360" height="303"></div>
+        <svg class="hm-defs" aria-hidden="true" focusable="false"><defs>
+          <filter id="soft" x="-2%" y="-50%" width="104%" height="200%"><feGaussianBlur stdDeviation=".22"/></filter><filter id="fine"><feGaussianBlur stdDeviation=".03"/></filter>
+        </defs></svg>
+        <svg class="hm-water" viewBox="0 -8 100 16" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="hm-word" aria-label="CLEANUP"><span class="a" aria-hidden="true">CLEANUP</span><span class="b" aria-hidden="true">CLEANUP</span></div>
+        <svg class="hm-wave" viewBox="0 -8 100 16" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <img class="hm-fish" src="img/clownfish.webp" alt="" width="360" height="303">
+        <div class="hm-bub" aria-hidden="true">${[[54, 4.2, 0.5, 0], [56.5, 6.5, 0.35, 1.6], [61, 5.4, 0.28, 3.1], [48, 8, 0.4, 2.2], [66, 9, 0.3, 4.4], [39, 6.2, 0.25, 1.1], [73, 6.8, 0.38, 3.6]].map(([x, y, s, d]) => `<i style="left:${x}%;top:calc(${y}cqw + var(--surf));width:${s}cqw;height:${s}cqw;animation-delay:-${d}s"></i>`).join("")}</div>
         <p class="hm-sub">${t("Jeju and Da Nang ocean cleanup")}</p>
         <a class="pill-btn hm-cta" href="#map">${t("View Dashboard")}</a>
         <div class="hm-panel">
@@ -525,9 +533,28 @@
           </div>
         </div>
       </section>`;
+    // water surface: one function drives the wave drawing and where the letters are cut
+    const wave = x => -2.1 * Math.exp(-(((x - 51) / 10) ** 2)) - 0.55 * Math.exp(-(((x - 75) / 7) ** 2)) - 0.35 * Math.exp(-(((x - 24) / 8) ** 2)) + 0.12 * Math.sin(x * 0.45);
+    const xs = Array.from({ length: 201 }, (_, i) => i / 2);
+    const pt = (x, dy = 0) => `${x},${(wave(x) + dy).toFixed(3)}`;
+    const crest = xs.map(x => pt(x)).join(" ");
+    const wd = $(".hm-word"), SPLIT = 68.3, EM = parseFloat(getComputedStyle(wd).fontSize) / (wd.clientWidth / 100) || 15; // surface at 68.3% of the word box; EM = word height in cqw
+    const cut = xs.filter((x, k) => k % 2 === 0).map(x => `${x}% ${(SPLIT + wave(x) / EM * 100).toFixed(2)}%`);
+    $(".hm-word .a").style.clipPath = `polygon(0 0, 100% 0, ${cut.slice().reverse().join(", ")})`;
+    $(".hm-word .b").style.clipPath = `polygon(${cut.join(", ")}, 100% 100%, 0 100%)`;
+    // foam: irregular clusters along the crest, denser where the swell breaks
+    const foam = []; for (let k = 0; k < 220; k++) { const r1 = ((k * 7919) % 1000) / 1000, r2 = ((k * 104729) % 997) / 997, x = r1 * 100, h = -wave(x);
+      if (r2 > 0.25 + (h > 0.8 ? -0.2 : 0.35)) continue; foam.push(`<circle cx="${x.toFixed(2)}" cy="${(wave(x) + (r2 - 0.3) * 0.35).toFixed(2)}" r="${(0.04 + r2 * 0.12).toFixed(3)}"/>`); }
+    $(".hm-water").innerHTML = `<polygon points="${crest} 100,0.05 0,0.05" fill="#1366CA"/><polygon points="${crest} 100,0.05 0,0.05" fill="rgba(140,210,255,.3)"/>`;
+    const band = xs.map(x => pt(x, -0.04)).join(" ") + " " + xs.slice().reverse().map(x => pt(x, 0.1 + 0.32 * Math.max(0, -wave(x)) / 2.1)).join(" ");
+    $(".hm-wave").innerHTML = `
+      <polyline points="${xs.map(x => pt(x, 0.22)).join(" ")}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width=".5" filter="url(#soft)"/>
+      <polygon points="${band}" fill="rgba(255,255,255,.5)" filter="url(#soft)"/>
+      <polyline points="${crest}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".12" stroke-linejoin="round"/>
+      <g fill="#fff" opacity=".75" filter="url(#fine)">${foam.join("")}</g>`;
     const hotList = q => {
       const l = hot.filter(x => !q || (x.name + " " + x.id).toLowerCase().includes(q.toLowerCase())).slice(0, 4);
-      $("#hmHot").innerHTML = l.map((x, k) => `<li><a href="#map" data-go="${x.id}"><em>${priority(x)}</em><span>${esc(x.name)}<small>${t("{n} objects", { n: x.counts ? total(x.counts) : 0 })}, ${t("{d} days since collection", { d: x.days })}</small></span></a></li>`).join("") || `<li class="none">${t("No segment matches these filters.")}</li>`;
+      $("#hmHot").innerHTML = l.map((x, k) => `<li><a href="#map" data-go="${x.id}"><em>H-${k + 1}</em><span>${esc(x.name)}<small>${t("{n} objects", { n: x.counts ? total(x.counts) : 0 })}, ${priority(x)}</small></span></a></li>`).join("") || `<li class="none">${t("No segment matches these filters.")}</li>`;
       $$("#hmHot [data-go]").forEach(a => a.onclick = () => { UI.selected = a.dataset.go; });
     };
     hotList("");
@@ -542,16 +569,19 @@
         const p0 = a[k - 2] || a[k - 1], p1 = a[k - 1], p3 = a[k + 1] || p;
         const c1 = [p1[0] + (p[0] - p0[0]) / 6, p1[1] + (p[1] - p0[1]) / 6], c2 = [p[0] - (p3[0] - p1[0]) / 6, p[1] - (p3[1] - p1[1]) / 6];
         return d + ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`; }, "");
-      const ticks = [0, .5, 1].map(f => Math.round(max * f));
+      const ticks = [0, .33, .66, 1].map(f => Math.round(max * f));
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       svg.innerHTML = ticks.map(v => `<line x1="${pl}" x2="${W - 6}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("")
         + `<path class="l2" d="${path(last)}"/><path class="l1" d="${path(now)}"/>`
         + here.map((x, k) => k % 2 ? "" : `<text x="${X(k)}" y="${H - 3}" text-anchor="middle">${esc(x.id.slice(3))}</text>`).join("");
     };
     draw(); if (window.ResizeObserver) { const ro = new ResizeObserver(draw); ro.observe($("#hmChart")); UI.homeRO && UI.homeRO.disconnect(); UI.homeRO = ro; }
-    const m = makeMap($("#hmap"), { tiles: "dark_all" });
+    const m = makeMap($("#hmap"), { tiles: "none" });
     if (m) {
       m.zoomControl.remove(); m.attributionControl.setPrefix(false); m.setZoom(region().zoom - 1);
+      const land = (window.OCEAN_LAND || {})[S.region] || [];
+      if (land.length) L.polygon(land.map(r => r.map(([lng, lat]) => [lat, lng])), { stroke: false, fillColor: "#F4F8FF", fillOpacity: .95, interactive: false }).addTo(m);
+      m.attributionControl.addAttribution("Coastline: Natural Earth");
       here.forEach(x => { const pr = priority(x), hc = pr === "P0" || pr === "P1";
         L.circleMarker([x.lat, x.lng], { radius: hc ? 6 : 4, color: hc ? "#FF4D4D" : "#DDEBFF", weight: hc ? 6 : 1, opacity: hc ? .35 : .9, fillColor: hc ? "#FF3B3B" : "#DDEBFF", fillOpacity: 1 }).addTo(m).bindTooltip(esc(x.name)); });
       setTimeout(() => m.invalidateSize(), 60);
@@ -564,7 +594,7 @@
     const v = (location.hash.slice(1) || "home");
     const view = VIEWS[v] ? v : "home";
     $$(".nav a").forEach(a => a.setAttribute("aria-current", a.dataset.view === view ? "page" : "false"));
-    $$(".region button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.region === S.region)));
+    $("#regionSel").value = S.region;
     renderPipe();
     document.body.dataset.view = view;
     if (view === "review" && UI.map) { UI.map.remove(); UI.map = null; }
@@ -572,13 +602,12 @@
     document.title = t({ home: "Overview", map: "Priority map", review: "Detection review", route: "Routes & tasks", citizen: "Citizen clean-ups" }[view]) + " · Ocean Bridge";
     document.documentElement.lang = S.lang || "en";
     $$("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
-    $$(".lang button").forEach(b => b.setAttribute("aria-checked", String((S.lang || "en") === b.dataset.lang)));
+    $("#langSel").value = S.lang || "en";
   }
   window.addEventListener("hashchange", () => { render(); $("#view").focus({ preventScroll: true }); window.scrollTo(0, 0); });
-  $$(".region button").forEach(b => b.onclick = () => { S.region = b.dataset.region; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; save(); render(); });
-  $$(".nav a").forEach(a => { const k = { home: "home", map: "map", review: "viewfinder-circle", route: "truck", citizen: "user-group" }[a.dataset.view]; const n = a.querySelector(".n"); if (k && n) n.outerHTML = ic(k); });
+  $("#regionSel").onchange = e => { if (!D.regions[e.target.value]) return; S.region = e.target.value; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; save(); render(); };
   { const rb = $("#resetBtn"); if (rb) rb.insertAdjacentHTML("afterbegin", ic("arrow-path")); }
-  $$(".lang button").forEach(b => b.onclick = () => { S.lang = b.dataset.lang; UI.ev = UI.ev; save(); render(); });
+  $("#langSel").onchange = e => { if (!["en", "ko", "vi"].includes(e.target.value)) return; S.lang = e.target.value; save(); render(); };
   $("#resetBtn").onclick = () => { const lg = S.lang; S = fresh(); S.lang = lg; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; save(); toast(t("Demo data reset.")); render(); };
   render();
 })();
