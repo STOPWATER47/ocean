@@ -62,7 +62,7 @@
     if (!window.L) { el.innerHTML = `<div class="map-off">The map could not load. Check the internet connection; everything else on this screen still works.</div>`; return null; }
     const r = region();
     const m = L.map(el, { zoomControl: true, attributionControl: true }).setView(r.center, r.zoom);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/" + ((opts && opts.tiles) || "light_all") + "/{z}/{x}/{y}{r}.png", {
       maxZoom: 18, subdomains: "abcd",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>'
     }).addTo(m);
@@ -109,7 +109,7 @@
     $("#fSt").onchange = e => { UI.filter = e.target.value; viewMap(); };
     $("#fCls").onchange = e => { UI.cls = e.target.value; viewMap(); };
     $$(".seg").forEach(b => b.onclick = () => { UI.selected = b.dataset.seg; viewMap(); });
-    const m = makeMap($("#map"));
+    const m = makeMap($("#map"), { tiles: "rastertiles/voyager" });
     if (m) {
       all.forEach(s => marker(m, s, s.id === UI.selected).on("click", () => { UI.selected = s.id; viewMap(); }));
       const sel = all.find(s => s.id === UI.selected);
@@ -318,7 +318,7 @@
       t.status = "collected"; t.kg = kg; t.segs.forEach(id => Object.assign(S.seg[id], { status: "collected", days: 0 }));
       save(); toast(`${t.id} collected: ${kg} kg measured.`); render();
     });
-    const m = makeMap($("#rmap"));
+    const m = makeMap($("#rmap"), { tiles: "rastertiles/voyager" });
     if (m) {
       const dep = L.marker([r.depot.lat, r.depot.lng], { icon: L.divIcon({ className: "", html: `<div class="mk" style="--c:var(--buoy);width:24px;height:24px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700">D</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(m);
       dep.bindTooltip(r.depot.name);
@@ -332,56 +332,123 @@
     }
   }
 
-  /* ---------- 4. citizen clean-ups ---------- */
+  /* ---------- 4. citizen clean-ups (user app: dark / light) ---------- */
+  const KIND = { beach: ["Beach", "var(--u-lime)"], boat: ["Sea", "var(--u-orange)"], river: ["River", "var(--u-orange)"], rocky: ["Rocky shore", "var(--u-white)"] };
+  /* Illustrated persona avatars, drawn from the initials (no real photos). */
+  const SKIN = ["#F5D0B5", "#E8B48F", "#C98C63", "#A8714B", "#7A4E33", "#F2C9A0"];
+  const HAIR = ["#1E1A18", "#3B2A20", "#6B4428", "#A0682F", "#D9B36C", "#2B2B3A", "#8C3B2F"];
+  const SHIRT = ["#C6F36B", "#FF9A3C", "#8FD3FF", "#FFB4C8", "#B9A7FF", "#F2F2EE", "#2F6B5A"];
+  const BG = ["#F3E2C7", "#CFE8F7", "#F8D5DE", "#D9F0D2", "#E6DDF8", "#FFE7B8", "#D6E4E1"];
+  function face(t) {
+    let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const pick = (a, k) => a[(h >>> k) % a.length], style = (h >>> 3) % 4, glasses = (h >>> 11) % 5 === 0;
+    const sk = pick(SKIN, 1), hr = pick(HAIR, 5), sh = pick(SHIRT, 9), bg = pick(BG, 13);
+    const hair = [
+      `<path d="M10 19c0-7 4.5-11 10-11s10 4 10 11c-2-3-5-5-10-5s-8 2-10 5z" fill="${hr}"/>`,
+      `<path d="M9 22c0-9 5-13 11-13s11 4 11 13v8c-1-5-2-9-3-12-3 2-7 3-12 2-2 2-4 6-4 10z" fill="${hr}"/>`,
+      `<circle cx="20" cy="7.5" r="4" fill="${hr}"/><path d="M10.5 19c0-6.5 4-10 9.5-10s9.5 3.5 9.5 10c-2.5-3-5.5-4.5-9.5-4.5s-7 1.5-9.5 4.5z" fill="${hr}"/>`,
+      `<path d="M9.5 17c1-5 5-8 10.5-8s9.5 3 10.5 8z" fill="${sh}"/><rect x="8" y="15.5" width="24" height="3" rx="1.5" fill="${sh}"/>`
+    ][style];
+    return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="${bg}"/>
+      <path d="M6 40c1-8 7-12 14-12s13 4 14 12z" fill="${sh}"/><rect x="17" y="24" width="6" height="6" rx="2" fill="${sk}"/>
+      <ellipse cx="20" cy="19" rx="8" ry="9" fill="${sk}"/>${hair}
+      <circle cx="17" cy="19.5" r="1" fill="#1E1A18"/><circle cx="23" cy="19.5" r="1" fill="#1E1A18"/>
+      ${glasses ? `<g fill="none" stroke="#1E1A18" stroke-width=".8"><circle cx="17" cy="19.5" r="2.3"/><circle cx="23" cy="19.5" r="2.3"/><path d="M19.3 19.5h1.4"/></g>` : ""}
+      <path d="M17.5 23.2c1.5 1.2 3.5 1.2 5 0" stroke="#8A4B3A" stroke-width="1" fill="none" stroke-linecap="round"/></svg>`;
+  }
+  const av = (t, me) => me && UI.myPhoto
+    ? `<span class="av me"><img src="${UI.myPhoto}" alt="You"></span>`
+    : `<span class="av${me ? " me" : ""}" title="${me ? "You" : ""}">${me ? `<b>ME</b>` : face(t)}</span>`;
+  const people = e => (S.events[e.id].me ? ["ME"] : []).concat(e.people);
+  const hh = h => String(Math.floor(h)).padStart(2, "0") + ":" + (h % 1 ? "30" : "00");
+  const dlabel = d => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   function viewCitizen() {
     const evs = D.events[S.region], proofs = S.proofs.filter(p => p.region === S.region);
+    if (!UI.ev || !evs.find(e => e.id === UI.ev)) UI.ev = evs[0].id;
+    const sel = evs.find(e => e.id === UI.ev), selSeg = segById(sel.seg), st = S.events[sel.id];
     const mine = proofs.filter(p => p.status === "approved").length * 10;
-    const board = D.leaders[S.region].map(([n, pts]) => [n, pts + (n === "Ocean Bridge team" ? mine : 0)]).sort((a, b) => b[1] - a[1]);
+    const board = D.leaders[S.region].map(([n, a, pts]) => [n, a, pts + (n === "Ocean Bridge team" ? mine : 0)]).sort((a, b) => b[2] - a[2]);
+    const joinedTotal = evs.reduce((a, e) => a + S.events[e.id].joined, 0), myCount = evs.filter(e => S.events[e.id].me).length;
+    const dates = [...new Set(evs.map(e => e.date))].sort(), H0 = 6, H1 = 18, span = H1 - H0;
+    const mode = S.userMode || "dark";
     $("#view").innerHTML = `
-      <div class="head"><div><h1>Citizen clean-ups</h1><p>Residents and visitors join plogging on segments staff have marked safe. They upload before and after photos, staff review the proof, and points go to their group.</p></div><span class="sample">Sample events and points</span></div>
-      <div class="cit">
-        <div>
-          <h2>Upcoming clean-ups</h2>
-          <div style="display:grid;gap:10px">${evs.map(e => { const s = segById(e.seg), st = S.events[e.id]; return `<div class="ev">
-            <div class="row" style="justify-content:space-between"><h3>${esc(s.name)}</h3><span class="muted num">${e.date} ${e.time}</span></div>
-            <span class="muted" style="font-size:13.5px">${esc(e.host)} · ${s.id}</span>
-            <div class="meter"><i style="width:${Math.min(100, st.joined / e.spots * 100)}%"></i></div>
-            <div class="row" style="justify-content:space-between"><span class="num" style="font-size:13.5px">${st.joined} of ${e.spots} joined</span>
-              <button class="btn sm ${st.me ? "" : "primary"}" data-join="${e.id}" ${!st.me && st.joined >= e.spots ? "disabled" : ""}>${st.me ? "Leave" : "Join"}</button></div></div>`; }).join("")}</div>
-          <div class="card" style="margin-top:14px">
-            <h2>Leaderboard</h2>
-            <ol class="lb">${board.map(([n, pts], i) => `<li><b class="r">${i + 1}</b><span>${esc(n)}</span><b class="num">${pts} pts</b></li>`).join("")}</ol>
-            <p class="note">10 points per approved proof. Rewards (for example local vouchers) are a service idea; funding and partners are not set.</p>
+      <div class="u" data-mode="${mode}">
+        <div class="u-top">
+          <div><h1>Clean up the coast with us</h1><p>Pick a clean-up near you, join with one tap, and send before/after photos for points. <span class="sample">Sample events and people</span></p></div>
+          <div class="row"><label class="u-me">${av("ME", true)}<span>${UI.myPhoto ? "Change my photo" : "Add my photo"}</span><input type="file" accept="image/*" id="myPhoto"></label>
+          <button class="u-mode" id="uMode" aria-label="Switch to ${mode === "dark" ? "light" : "dark"} mode">${mode === "dark" ? "Light mode" : "Dark mode"}</button></div>
+        </div>
+        <div class="u-stats">
+          <div class="u-card"><small>Clean-ups this week</small><b class="num">${evs.length}</b><span>${esc(region().name)}</span></div>
+          <div class="u-card"><small>People joined</small><b class="num">${joinedTotal}</b><span>across all clean-ups</span></div>
+          <div class="u-card hi"><small>Your clean-ups</small><b class="num">${myCount}</b><span>${mine} points from proofs</span></div>
+        </div>
+        <div class="u-grid">
+          <div class="u-card tl">
+            <div class="row" style="justify-content:space-between"><h2>Clean-up timeline</h2><span class="u-muted">${hh(H0)} to ${hh(H1)}</span></div>
+            <div class="tl-body">
+              ${dates.map(d => `<div class="tl-row"><span class="tl-d">${dlabel(d)}</span><div class="tl-lane">
+                ${evs.filter(e => e.date === d).map(e => { const ps = people(e), k = KIND[e.kind];
+                  return `<button class="pill${e.id === UI.ev ? " on" : ""}" data-ev="${e.id}" style="--c:${k[1]};left:${(e.start - H0) / span * 100}%;width:${(e.end - e.start) / span * 100}%" title="${esc(segById(e.seg).name)}, ${hh(e.start)} to ${hh(e.end)}">
+                    <span class="stack">${ps.slice(0, (e.end - e.start) >= 3 ? 4 : 2).map(t => av(t, t === "ME")).join("")}</span><span class="cnt">${S.events[e.id].joined}</span></button>`; }).join("")}
+              </div></div>`).join("")}
+              <div class="tl-axis">${[6, 8, 10, 12, 14, 16, 18].map(h => `<span style="left:${(h - H0) / span * 100}%">${h}</span>`).join("")}</div>
+            </div>
+            <div class="tl-legend">${[["beach", "Beach"], ["boat", "Sea or river"], ["rocky", "Rocky shore"]].map(([k, l]) => `<span><i style="--c:${KIND[k][1]}"></i>${l}</span>`).join("")}<span class="u-muted" style="margin-left:auto">Total ${joinedTotal}</span></div>
+          </div>
+          <div class="u-card mapc">
+            <div class="mapbox u-map" id="umap"></div>
+            <div class="evd">
+              <div class="row" style="justify-content:space-between"><h2>${esc(selSeg.name)}</h2><span class="tag" style="--c:${KIND[sel.kind][1]}">${KIND[sel.kind][0]}</span></div>
+              <p class="u-muted">${dlabel(sel.date)} · ${hh(sel.start)} to ${hh(sel.end)} · ${esc(sel.host)}</p>
+              <div class="row"><span class="stack big">${people(sel).slice(0, 6).map(t => av(t, t === "ME")).join("")}</span><span class="u-muted num">${st.joined} of ${sel.spots} joined</span></div>
+              <div class="meter u-meter"><i style="width:${Math.min(100, st.joined / sel.spots * 100)}%"></i></div>
+              <button class="u-btn${st.me ? " ghost" : ""}" data-join="${sel.id}" ${!st.me && st.joined >= sel.spots ? "disabled" : ""}>${st.me ? "Leave this clean-up" : "Join this clean-up"}</button>
+            </div>
           </div>
         </div>
-        <div>
-          <div class="card">
-            <h2>Submit proof</h2>
-            <label class="f" style="margin-bottom:10px">Clean-up<select id="pEv">${evs.map(e => `<option value="${e.id}">${esc(segById(e.seg).name)} (${e.date})</option>`).join("")}</select></label>
+        <div class="u-grid two">
+          <div class="u-card">
+            <h2>Send your proof</h2>
+            <label class="f u-f">Clean-up<select id="pEv">${evs.map(e => `<option value="${e.id}" ${e.id === UI.ev ? "selected" : ""}>${esc(segById(e.seg).name)}, ${dlabel(e.date)}</option>`).join("")}</select></label>
             <div class="proof">
               <div class="drop">${UI.proof.before ? `<img src="${UI.proof.before}" alt="Before photo">` : "Before photo<br>tap to choose"}<input type="file" accept="image/*" data-ph="before" aria-label="Before photo"></div>
               <div class="drop">${UI.proof.after ? `<img src="${UI.proof.after}" alt="After photo">` : "After photo<br>tap to choose"}<input type="file" accept="image/*" data-ph="after" aria-label="After photo"></div>
             </div>
-            <div class="row" style="margin-top:12px"><label class="f">Bags filled<input type="number" id="pBags" min="1" value="2" style="width:90px"></label>
-              <button class="btn accent" id="pSend" style="align-self:flex-end" ${UI.proof.before && UI.proof.after ? "" : "disabled"}>Send for review</button></div>
-            <p class="note">Photos stay in this browser for the demo.</p>
+            <div class="row" style="margin-top:12px;align-items:flex-end"><label class="f u-f">Bags filled<input type="number" id="pBags" min="1" value="2" style="width:90px"></label>
+              <button class="u-btn" id="pSend" ${UI.proof.before && UI.proof.after ? "" : "disabled"}>Send for review</button></div>
+            <p class="u-muted" style="font-size:13px;margin:8px 0 0">Photos stay in this browser for the demo.</p>
           </div>
-          <div class="card" style="margin-top:14px">
-            <h2>Staff review queue</h2>
-            ${proofs.length ? `<table class="queue"><thead><tr><th>Clean-up</th><th>Bags</th><th>Status</th><th></th></tr></thead><tbody>${proofs.slice().reverse().map(p => `<tr><td>${esc(segById(p.seg).name)}<br><small class="muted">${p.at}</small></td><td class="num">${p.bags}</td><td>${p.status === "pending" ? "Waiting" : p.status === "approved" ? "Approved" : "Rejected"}</td>
-              <td>${p.status === "pending" ? `<div class="row"><button class="btn sm primary" data-ok="${p.id}">Approve</button><button class="btn sm" data-no="${p.id}">Reject</button></div>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">No proofs sent yet.</p>`}
+          <div class="u-card">
+            <h2>Leaderboard</h2>
+            <ol class="lb">${board.map(([n, a, pts], i) => `<li><b class="r">${i + 1}</b>${n === "Ocean Bridge team" ? av("ME", true) : av(a)}<span>${esc(n)}</span><b class="num">${pts}</b></li>`).join("")}</ol>
+            <p class="u-muted" style="font-size:13px;margin:10px 0 0">10 points per approved proof. Rewards such as local vouchers are a service idea; funding and partners are not set.</p>
           </div>
         </div>
+        <details class="u-card staff"${proofs.some(p => p.status === "pending") ? " open" : ""}><summary>Staff: proof review (${proofs.filter(p => p.status === "pending").length} waiting)</summary>
+          ${proofs.length ? `<table class="queue"><thead><tr><th>Clean-up</th><th>Bags</th><th>Status</th><th></th></tr></thead><tbody>${proofs.slice().reverse().map(p => `<tr><td>${esc(segById(p.seg).name)}<br><small class="u-muted">${esc(p.at)}</small></td><td class="num">${p.bags}</td><td>${p.status === "pending" ? "Waiting" : p.status === "approved" ? "Approved" : "Rejected"}</td>
+            <td>${p.status === "pending" ? `<div class="row"><button class="u-btn sm" data-ok="${p.id}">Approve</button><button class="u-btn sm ghost" data-no="${p.id}">Reject</button></div>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="u-muted">No proofs sent yet.</p>`}
+        </details>
       </div>`;
-    $$("[data-join]").forEach(b => b.onclick = () => { const st = S.events[b.dataset.join]; st.me = !st.me; st.joined += st.me ? 1 : -1; save(); viewCitizen(); });
+    $("#myPhoto").onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { UI.myPhoto = rd.result; viewCitizen(); }; rd.readAsDataURL(f); };
+    $("#uMode").onclick = () => { S.userMode = mode === "dark" ? "light" : "dark"; save(); viewCitizen(); };
+    $$("[data-ev]").forEach(b => b.onclick = () => { UI.ev = b.dataset.ev; viewCitizen(); });
+    $$("[data-join]").forEach(b => b.onclick = () => { const x = S.events[b.dataset.join]; x.me = !x.me; x.joined += x.me ? 1 : -1; save(); toast(x.me ? "You joined. See you on the beach!" : "You left this clean-up."); viewCitizen(); });
     $$("[data-ph]").forEach(inp => inp.onchange = () => { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { UI.proof[inp.dataset.ph] = rd.result; viewCitizen(); }; rd.readAsDataURL(f); });
     $("#pSend").onclick = () => {
       const e = evs.find(x => x.id === $("#pEv").value);
       S.proofs.push({ id: "P" + Date.now(), region: S.region, seg: e.seg, bags: Math.max(1, parseInt($("#pBags").value, 10) || 1), status: "pending", at: new Date().toLocaleString() });
-      UI.proof = { before: null, after: null }; save(); toast("Proof sent. Staff can approve it below."); viewCitizen();
+      UI.proof = { before: null, after: null }; save(); toast("Proof sent. Staff will check it."); viewCitizen();
     };
     $$("[data-ok]").forEach(b => b.onclick = () => { S.proofs.find(p => p.id === b.dataset.ok).status = "approved"; save(); toast("Approved: +10 points for Ocean Bridge team."); viewCitizen(); });
     $$("[data-no]").forEach(b => b.onclick = () => { S.proofs.find(p => p.id === b.dataset.no).status = "rejected"; save(); viewCitizen(); });
+    const m = makeMap($("#umap"), { tiles: mode === "dark" ? "dark_all" : "light_all" });
+    if (m) {
+      evs.forEach(e => { const g = segById(e.seg), ps = people(e), on = e.id === UI.ev;
+        L.marker([g.lat, g.lng], { icon: L.divIcon({ className: "", html: `<div class="pin${on ? " on" : ""}" style="--c:${KIND[e.kind][1]}">${av(ps[0], ps[0] === "ME")}<b>${S.events[e.id].joined}</b></div>`, iconSize: [64, 34], iconAnchor: [17, 17] }), title: g.name })
+          .addTo(m).on("click", () => { UI.ev = e.id; viewCitizen(); }); });
+      m.setView([selSeg.lat, selSeg.lng], region().zoom, { animate: false });
+    }
   }
 
   /* ---------- routing ---------- */
@@ -392,7 +459,8 @@
     $$(".nav a").forEach(a => a.setAttribute("aria-current", a.dataset.view === view ? "page" : "false"));
     $$(".region button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.region === S.region)));
     renderPipe();
-    if (view !== "map" && view !== "route" && UI.map) { UI.map.remove(); UI.map = null; }
+    document.body.dataset.view = view;
+    if (view === "review" && UI.map) { UI.map.remove(); UI.map = null; }
     VIEWS[view]();
     document.title = { map: "Priority map", review: "Detection review", route: "Routes & tasks", citizen: "Citizen clean-ups" }[view] + " · Ocean Bridge";
   }

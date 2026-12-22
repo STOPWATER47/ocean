@@ -76,19 +76,28 @@ window.OCEAN_DATA = (function () {
       ]
     }
   };
+  // Citizen clean-ups (sample). start/end are hours of the day; people are made-up initials.
   const events = {
     jeju: [
-      { id: "EV-J1", seg: "JJ-03", date: "2026-12-27", time: "09:00", spots: 20, joined: 12, host: "Jeju coastal volunteers (sample)" },
-      { id: "EV-J2", seg: "JJ-01", date: "2026-12-28", time: "14:00", spots: 15, joined: 6, host: "Hallim youth club (sample)" }
+      { id: "EV-J1", seg: "JJ-03", date: "2026-12-26", start: 9, end: 11, kind: "beach", spots: 20, joined: 12, host: "Iho neighbours", people: ["SY", "MK", "JH", "DH", "YJ"] },
+      { id: "EV-J2", seg: "JJ-01", date: "2026-12-26", start: 14, end: 17, kind: "beach", spots: 15, joined: 6, host: "Hallim youth club", people: ["HR", "SJ", "MJ"] },
+      { id: "EV-J3", seg: "JJ-05", date: "2026-12-27", start: 7, end: 10, kind: "beach", spots: 25, joined: 18, host: "Hamdeok runners", people: ["KB", "EJ", "SH", "NY", "TW", "JS"] },
+      { id: "EV-J4", seg: "JJ-11", date: "2026-12-27", start: 13, end: 15, kind: "boat", spots: 8, joined: 5, host: "Gosan fishing village", people: ["GS", "YH"] },
+      { id: "EV-J5", seg: "JJ-08", date: "2026-12-28", start: 10, end: 13, kind: "beach", spots: 30, joined: 9, host: "Pyoseon school club", people: ["DY", "AR", "IS"] },
+      { id: "EV-J6", seg: "JJ-07", date: "2026-12-29", start: 8, end: 11, kind: "rocky", spots: 12, joined: 7, host: "Seongsan divers", people: ["HN", "BK", "OJ", "CW"] }
     ],
     danang: [
-      { id: "EV-D1", seg: "DN-07", date: "2026-12-27", time: "06:30", spots: 30, joined: 21, host: "My Khe morning runners (sample)" },
-      { id: "EV-D2", seg: "DN-03", date: "2026-12-28", time: "16:00", spots: 25, joined: 9, host: "Student volunteers (sample)" }
+      { id: "EV-D1", seg: "DN-07", date: "2026-12-26", start: 6, end: 8, kind: "beach", spots: 30, joined: 21, host: "My Khe morning runners", people: ["TL", "MH", "AN", "QV", "PT", "HD"] },
+      { id: "EV-D2", seg: "DN-03", date: "2026-12-26", start: 15, end: 18, kind: "beach", spots: 25, joined: 9, host: "Student volunteers", people: ["KH", "DT", "LN"] },
+      { id: "EV-D3", seg: "DN-04", date: "2026-12-27", start: 7, end: 10, kind: "boat", spots: 10, joined: 6, host: "Tho Quang fishers", people: ["VH", "NB"] },
+      { id: "EV-D4", seg: "DN-01", date: "2026-12-27", start: 14, end: 17, kind: "beach", spots: 20, joined: 14, host: "Lien Chieu youth", people: ["TP", "GA", "HN", "MK", "BT"] },
+      { id: "EV-D5", seg: "DN-10", date: "2026-12-28", start: 8, end: 11, kind: "river", spots: 15, joined: 4, host: "Han River friends", people: ["QA", "LT"] },
+      { id: "EV-D6", seg: "DN-05", date: "2026-12-29", start: 6, end: 9, kind: "beach", spots: 25, joined: 11, host: "Son Tra students", people: ["DV", "PH", "TN", "AK"] }
     ]
   };
   const leaders = {
-    jeju: [["Hallim youth club", 340], ["Ocean Bridge team", 210], ["Iho neighbours", 160]],
-    danang: [["My Khe morning runners", 420], ["Ocean Bridge team", 210], ["Son Tra students", 180]]
+    jeju: [["Hamdeok runners", "KB", 360], ["Hallim youth club", "HR", 340], ["Ocean Bridge team", "OB", 210], ["Iho neighbours", "SY", 160]],
+    danang: [["My Khe morning runners", "TL", 420], ["Lien Chieu youth", "TP", 250], ["Ocean Bridge team", "OB", 210], ["Son Tra students", "DV", 180]]
   };
   return { CLASSES, regions, samples, events, leaders };
 })();
