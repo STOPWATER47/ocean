@@ -68,7 +68,7 @@
   }
   function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600); }
   const chip = st => `<span class="chip" data-s="${st}" style="--c:${SCOL[st]}"><i></i>${t(ST_LABEL[st])}</span>`;
-  const prioTag = p => p ? `<span class="prio" style="--c:${PCOL[p]}">${p}</span>` : `<span class="prio none">n/a</span>`;
+  const prioTag = p => p ? `<span class="prio" data-p="${p}">${p}</span>` : `<span class="prio none">n/a</span>`;
 
   /* ---------- pipeline strip ---------- */
   function renderPipe() {

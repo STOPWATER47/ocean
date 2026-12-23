@@ -373,3 +373,64 @@ body:not([data-view="home"]) .frame { background: url("img/hero-dim.jpg") center
   .brand span { display: none; }
 }
 .leaflet-container:focus:not(:focus-visible) { outline: none; }
+
+/* calmer palette: one ocean tone, colour only where it carries meaning */
+:root { --p0: #FF8A7A; --p1: #FFB98A; --p2: #F2D98C; --p3: rgba(222, 236, 255, .55);
+  --s-candidate: #FFA88A; --s-verified: #9AD9FF; --s-planned: #C7BCFF; --s-collected: #9BE3C0; }
+.prio { background: none; color: var(--c); min-width: 0; padding: 0; border-radius: 0; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.prio.none { border: 0; color: var(--ink-3); font-weight: 500; }
+.chip { background: none; border: 0; padding: 0; font-weight: 500; color: var(--ink-2); gap: 6px; }
+.chip i { width: 7px; height: 7px; }
+.bar { grid-template-columns: 74px minmax(0, 1fr) 22px; font-size: 13px; color: var(--ink-2); }
+.bar span.t { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .14); }
+.bar span.t i { background: rgba(255, 255, 255, .9); border-radius: 2px; }
+.bar .num { text-align: right; color: #fff; }
+.detail .meta { color: var(--ink-3); }
+.kv { gap: 6px 16px; }
+.kv dt { color: var(--ink-3); font-weight: 500; }
+.kv dd { color: #fff; }
+/* segment list: one glass panel with hairline rows instead of a stack of boxes */
+.seglist { gap: 0; padding: 4px; border-radius: var(--radius); background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.seg { border: 0; border-radius: 10px; background: transparent; padding: 10px 12px; position: relative; }
+.seg + .seg::before { content: ""; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--line-2); }
+.seg:hover { background: rgba(255, 255, 255, .07); }
+.seg[aria-pressed="true"] { border: 0; background: rgba(255, 255, 255, .14); }
+.seg[aria-pressed="true"]::before, .seg[aria-pressed="true"] + .seg::before { display: none; }
+.seg .prio { width: 22px; }
+.seg small { color: var(--ink-3); }
+/* thin scrollbars that match the glass */
+.seglist, .pick, .pipe ol { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .35) transparent; }
+.seglist::-webkit-scrollbar, .pick::-webkit-scrollbar { width: 6px; }
+.seglist::-webkit-scrollbar-thumb, .pick::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .3); border-radius: 3px; }
+.seglist::-webkit-scrollbar-track, .pick::-webkit-scrollbar-track { background: transparent; }
+/* same treatment for the route picker */
+.pick { gap: 0; }
+.pick label { border: 0; border-radius: 10px; background: transparent; position: relative; }
+.pick label + label::before { content: ""; position: absolute; left: 10px; right: 10px; top: 0; border-top: 1px solid var(--line-2); }
+.pick label:hover { background: rgba(255, 255, 255, .07); }
+.pick input { accent-color: #fff; }
+
+/* calmer data styling: colour only where it carries meaning */
+html:lang(ko), html:lang(ko) body, html:lang(ko) button, html:lang(ko) input, html:lang(ko) select { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; }
+html:lang(ko) .hm-word, html:lang(ko) .brand { font-family: "Montserrat", "Pretendard Variable", sans-serif; }
+html:lang(ko) h1, html:lang(ko) h2 { letter-spacing: -.02em; }
+.prio { background: none; color: var(--ink-2); border: 1px solid var(--line-2); border-radius: 6px; font-size: 11.5px; font-weight: 600; padding: 1px 6px; min-width: 0; }
+.prio[data-p="P0"] { color: #FF8F84; border-color: rgba(255, 143, 132, .55); }
+.prio.none { border-style: dashed; color: var(--ink-3); }
+.chip { background: none; border: 0; padding: 0; font-weight: 500; color: var(--ink-2); gap: 6px; }
+.chip i { width: 7px; height: 7px; }
+.bar { grid-template-columns: 70px minmax(0, 1fr) 22px; color: var(--ink-2); }
+.bar span.t { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .12); }
+.bar span.t i { background: rgba(255, 255, 255, .88); border-radius: 2px; }
+.bar .num { color: #fff; text-align: right; }
+.kv dt { color: var(--ink-3); }
+.seglist { gap: 0; border-top: 1px solid var(--line-2); }
+.seg { border: 0; border-bottom: 1px solid var(--line-2); border-radius: 0; background: none; padding: 11px 8px; }
+.seg:hover { background: rgba(255, 255, 255, .06); border-color: var(--line-2); }
+.seg[aria-pressed="true"] { background: rgba(255, 255, 255, .13); border-color: transparent; border-radius: 10px; }
+.seg b { font-weight: 600; }
+.seglist, .pick, .dd-menu { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .35) transparent; }
+.seglist::-webkit-scrollbar { width: 6px; }
+.seglist::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .3); border-radius: 3px; }
+.seglist::-webkit-scrollbar-track { background: transparent; }
+.detail .btn.primary { font-size: 13.5px; padding: 7px 16px; }
