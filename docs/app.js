@@ -1,0 +1,656 @@
+/* Ocean Bridge front-end demo.
+   Runs on sample data in the browser. The detection review can also call the team's FastAPI server
+   (POST /api/observations, then /api/observations/{id}/detect) when it is running. */
+(function () {
+  "use strict";
+  const D = window.OCEAN_DATA;
+  const CLS = D.CLASSES;
+  const CLS_BY = Object.fromEntries(CLS.map(c => [c.id, c]));
+  const STATUSES = [
+    ["unobserved", "Not observed"],
+    ["candidate", "Candidate"],
+    ["verified", "Verified"],
+    ["planned", "Planned"],
+    ["collected", "Collected"]
+  ];
+  const ST_LABEL = Object.fromEntries(STATUSES);
+  const PCOL = { P0: "var(--p0)", P1: "var(--p1)", P2: "var(--p2)", P3: "var(--p3)" };
+  const SCOL = { unobserved: "var(--s-unobserved)", candidate: "var(--s-candidate)", verified: "var(--s-verified)", planned: "var(--s-planned)", collected: "var(--s-collected)" };
+  const KEY = "ocean-bridge-v2";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const I18N = window.OCEAN_I18N || {}, PLACES = window.OCEAN_PLACES || {};
+  const t = (k, v) => { let x = (S.lang && S.lang !== "en" && I18N[k] && I18N[k][S.lang]) || k; if (v) for (const n in v) x = x.split("{" + n + "}").join(v[n]); return x; };
+  const LOC = () => ({ en: "en-GB", ko: "ko-KR", vi: "vi-VN" }[S.lang] || "en-GB");
+  /* Heroicons v2 outline 24px (MIT, tailwindlabs/heroicons) */
+  const HI = {"home": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25\"/>", "check": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m4.5 12.75 6 6 9-13.5\"/>", "camera": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z\"/><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z\"/>", "arrow-path": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99\"/>", "truck": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12\"/>", "globe-asia-australia": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12.75 3.03v.568c0 .334.148.65.405.864l1.068.89c.442.369.535 1.01.216 1.49l-.51.766a2.25 2.25 0 0 1-1.161.886l-.143.048a1.107 1.107 0 0 0-.57 1.664c.369.555.169 1.307-.427 1.605L9 13.125l.423 1.059a.956.956 0 0 1-1.652.928l-.679-.906a1.125 1.125 0 0 0-1.906.172L4.5 15.75l-.612.153M12.75 3.031a9 9 0 0 0-8.862 12.872M12.75 3.031a9 9 0 0 1 6.69 14.036m0 0-.177-.529A2.25 2.25 0 0 0 17.128 15H16.5l-.324-.324a1.453 1.453 0 0 0-2.328.377l-.036.073a1.586 1.586 0 0 1-.982.816l-.99.282c-.55.157-.894.702-.8 1.267l.073.438c.08.474.49.821.97.821.846 0 1.598.542 1.865 1.345l.215.643m5.276-3.67a9.012 9.012 0 0 1-5.276 3.67m0 0a9 9 0 0 1-10.275-4.835M15.75 9c0 .896-.393 1.7-1.016 2.25\"/>", "map-pin": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z\"/><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z\"/>", "moon": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z\"/>", "user-plus": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z\"/>", "user-minus": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M22 10.5h-6m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM4 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 10.374 21c-2.331 0-4.512-.645-6.374-1.766Z\"/>", "arrow-up-tray": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5\"/>", "sun": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z\"/>", "viewfinder-circle": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M7.5 3.75H6A2.25 2.25 0 0 0 3.75 6v1.5M16.5 3.75H18A2.25 2.25 0 0 1 20.25 6v1.5m0 9V18A2.25 2.25 0 0 1 18 20.25h-1.5m-9 0H6A2.25 2.25 0 0 1 3.75 18v-1.5M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z\"/>", "paper-airplane": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5\"/>", "map": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z\"/>", "user-group": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z\"/>"};
+  const ic = n => `<svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${HI[n]}</svg>`;
+  window.OCEAN_ICON = ic;
+  // only accept images the browser read itself (data:image/...) and keep them small enough for localStorage
+  const MAX_PHOTO = 6 * 1024 * 1024;
+  const safeImg = v => (typeof v === "string" && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)) ? v : null;
+  function readPhoto(f, done) {
+    if (!f || !/^image\/(png|jpe?g|webp|gif)$/.test(f.type)) { toast(t("Choose a JPG, PNG, WebP or GIF image.")); return; }
+    if (f.size > MAX_PHOTO) { toast(t("Image is too large (max 6 MB).")); return; }
+    const rd = new FileReader(); rd.onload = () => { const v = safeImg(rd.result); if (v) done(v); }; rd.readAsDataURL(f);
+  }
+  // server address typed by staff: http(s) only, no credentials, no path tricks
+  function apiBase(v) {
+    try { const u = new URL(v); if (!/^https?:$/.test(u.protocol) || u.username || u.password) return null; return u.origin; } catch (e) { return null; }
+  }
+  const num = (v, d) => (typeof v === "number" && isFinite(v)) ? v : d;
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ---------- state ---------- */
+  function fresh() {
+    const seg = {};
+    Object.values(D.regions).forEach(r => r.segments.forEach(s => {
+      seg[s.id] = { status: s.status, days: s.days, counts: s.counts ? s.counts.slice() : null };
+    }));
+    const events = {};
+    Object.values(D.events).flat().forEach(e => events[e.id] = { joined: e.joined, me: false });
+    return { region: "jeju", seg, tasks: [], proofs: [], events, api: "http://127.0.0.1:8000", taskNo: 1 };
+  }
+  let S = fresh();
+  try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.seg) S = Object.assign(fresh(), saved); } catch (e) { /* storage blocked: keep memory only */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } };
+  const UI = { selected: null, filter: "all", cls: "all", review: null, routePick: null, map: null, proof: { before: null, after: null } };
+
+  const region = () => D.regions[S.region];
+  const pname = s => (S.lang && S.lang !== "en" && PLACES[s.id] && PLACES[s.id][S.lang]) || s.name;
+  const segs = () => region().segments.map(s => Object.assign({}, s, S.seg[s.id], { name: pname(s) }));
+  const segById = id => { for (const r of Object.values(D.regions)) { const s = r.segments.find(x => x.id === id); if (s) return Object.assign({}, s, S.seg[id], { name: pname(s) }); } return null; };
+  const total = c => (c || []).reduce((a, b) => a + b, 0);
+  function priority(s) {
+    if (!s.counts || s.status === "unobserved" || s.status === "collected") return null;
+    const score = s.counts.reduce((a, n, i) => a + n * CLS[i].hazard, 0) + s.days * 1.5;
+    return score >= 75 ? "P0" : score >= 50 ? "P1" : score >= 30 ? "P2" : "P3";
+  }
+  function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600); }
+  const chip = st => `<span class="chip" data-s="${st}" style="--c:${SCOL[st]}"><i></i>${t(ST_LABEL[st])}</span>`;
+  const prioTag = p => p ? `<span class="prio" data-p="${p}">${p}</span>` : `<span class="prio none">n/a</span>`;
+
+  /* ---------- pipeline strip ---------- */
+  function renderPipe() {
+    const all = segs();
+    $("#pipe").innerHTML = STATUSES.map(([k, label]) =>
+      `<li data-s="${k}" style="--c:${SCOL[k]}"><b>${all.filter(s => s.status === k).length}</b><small>${t(label)}</small></li>`).join("");
+  }
+
+  /* ---------- map helpers ---------- */
+  function makeMap(el, opts) {
+    if (UI.map) { UI.map.remove(); UI.map = null; }
+    if (!window.L) { el.innerHTML = `<div class="map-off">${t("The map could not load. Check the internet connection; everything else on this screen still works.")}</div>`; return null; }
+    const r = region();
+    const m = L.map(el, { zoomControl: true, attributionControl: true }).setView(r.center, r.zoom);
+    // Key-free basemaps: OpenStreetMap for the admin map, Esri gray canvas for the light/dark user maps.
+    const kind = (opts && opts.tiles) || "light_all";
+    const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+    const esriAttr = 'Tiles &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors';
+    const layer = /voyager/.test(kind)
+      ? ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }]
+      : [ESRI + (/dark/.test(kind) ? "World_Dark_Gray_Base" : "World_Light_Gray_Base") + "/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: esriAttr }];
+    // coastline drawn from bundled data under the tiles, so the island shape shows even when tiles are blocked
+    const land = (window.OCEAN_LAND || {})[S.region] || [];
+    if (land.length && kind !== "none") {
+      m.createPane("land"); m.getPane("land").style.zIndex = 150;
+      L.polygon(land.map(r => [r.map(([lng, lat]) => [lat, lng])]), { pane: "land", stroke: true, color: "#5C7FA8", weight: 1, fillColor: "#3B4F6B", fillOpacity: 1, interactive: false, fillRule: "nonzero", noClip: true, smoothFactor: 0 }).addTo(m);
+      m.getContainer().style.background = "#16263D";
+    }
+    if (kind !== "none") {
+      const tl = L.tileLayer(layer[0], layer[1]).addTo(m);
+      // tiles blocked (for example in a preview): zoom out so the bundled coastline reads well
+      tl.once("tileerror", () => { if (!m._fellBack && document.body.contains(m.getContainer())) { m._fellBack = true; const z = Math.min(m.getZoom(), S.region === "danang" ? 11 : 10); m.setZoom(z, { animate: false }); } });
+    }
+    UI.map = m;
+    if (opts && opts.fit) setTimeout(() => { if (document.body.contains(m.getContainer())) m.invalidateSize(); }, 50);
+    return m;
+  }
+  function marker(m, s, selected, label) {
+    const p = priority(s);
+    const color = s.status === "unobserved" ? "#fff" : s.status === "collected" ? "var(--s-collected)" : p ? PCOL[p] : SCOL[s.status];
+    const html = label != null
+      ? `<div class="mk" style="--c:var(--ink);width:24px;height:24px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700">${label}</div>`
+      : `<div class="mk ${s.status === "unobserved" ? "unobserved" : ""} ${selected ? "sel" : ""}" style="--c:${color}"></div>`;
+    const size = label != null ? 24 : 18;
+    return L.marker([s.lat, s.lng], { icon: L.divIcon({ className: "", html, iconSize: [size, size], iconAnchor: [size / 2, size / 2] }), title: s.id + " " + s.name, keyboard: true }).addTo(m);
+  }
+
+  /* ---------- 1. priority map ---------- */
+  function viewMap() {
+    const all = segs();
+    if (!UI.selected || !all.find(s => s.id === UI.selected)) {
+      const ranked = all.filter(priority).sort((a, b) => "P0P1P2P3".indexOf(priority(a)) - "P0P1P2P3".indexOf(priority(b)) || b.days - a.days);
+      UI.selected = (ranked[0] || all[0]).id;
+    }
+    const list = all.filter(s => UI.filter === "all" || s.status === UI.filter)
+      .filter(s => UI.cls === "all" || (s.counts && s.counts[CLS.findIndex(c => c.id === UI.cls)] > 0))
+      .sort((a, b) => { const pa = priority(a), pb = priority(b); return (pa ? "P0P1P2P3".indexOf(pa) : 9) - (pb ? "P0P1P2P3".indexOf(pb) : 9) || b.days - a.days; });
+    $("#view").innerHTML = `
+      <div class="head"><div><h1>${t("Priority map")}</h1><p>${esc(t('Priority comes from how much litter was seen on a segment and how long since the last collection. Segments nobody has checked yet stay "Not observed".'))}</p></div></div>
+      <div class="map-wrap">
+        <div class="mapbox" id="map"></div>
+        <div>
+          <div class="filters">
+            <select id="fSt" aria-label="${t("Filter by status")}"><option value="all">${t("All statuses")}</option>${STATUSES.map(([k, l]) => `<option value="${k}" ${UI.filter === k ? "selected" : ""}>${t(l)}</option>`).join("")}</select>
+            <select id="fCls" aria-label="${t("Filter by litter type")}"><option value="all">${t("All litter types")}</option>${CLS.map(c => `<option value="${esc(c.id)}" ${UI.cls === c.id ? "selected" : ""}>${esc(t(c.short))}</option>`).join("")}</select>
+          </div>
+          <div class="card detail" id="detail"></div>
+          <h2 style="margin-top:14px">${t("{n} segments", { n: list.length })}</h2>
+          <div class="seglist">${list.map(s => `<button class="seg" data-seg="${s.id}" aria-pressed="${s.id === UI.selected}">
+              ${prioTag(priority(s))}<span><b>${esc(s.name)}</b><small>${t("{id} · {d} days since collection", { id: s.id, d: s.days })}</small></span>${chip(s.status)}</button>`).join("") || `<p class="muted">${t("No segment matches these filters.")}</p>`}</div>
+        </div>
+      </div>`;
+    renderDetail();
+    $("#fSt").onchange = e => { UI.filter = e.target.value; viewMap(); };
+    $("#fCls").onchange = e => { UI.cls = e.target.value; viewMap(); };
+    $$(".seg").forEach(b => b.onclick = () => { UI.selected = b.dataset.seg; viewMap(); });
+    const m = makeMap($("#map"), { tiles: "dark_all" });
+    if (m) {
+      all.forEach(s => marker(m, s, s.id === UI.selected).on("click", () => { UI.selected = s.id; viewMap(); }));
+      const sel = all.find(s => s.id === UI.selected);
+      if (sel) m.setView([sel.lat, sel.lng], Math.max(region().zoom, m.getZoom()), { animate: false });
+    }
+  }
+  function renderDetail() {
+    const s = segById(UI.selected); if (!s) return;
+    const p = priority(s), n = total(s.counts), max = Math.max(1, ...(s.counts || [1]));
+    const next = {
+      unobserved: `<button class="btn primary" data-act="survey">${t("Request drone survey")}</button>`,
+      candidate: `<button class="btn primary" data-act="review">${t("Review detections")}</button>`,
+      verified: `<button class="btn primary" data-act="route">${t("Plan collection")}</button>`,
+      planned: `<button class="btn" data-act="route">${t("Open task")}</button>`,
+      collected: `<button class="btn" data-act="survey">${t("Schedule next survey")}</button>`
+    }[s.status];
+    $("#detail").innerHTML = `
+      <div class="row" style="justify-content:space-between"><h2>${esc(s.name)}</h2>${prioTag(p)}</div>
+      <p class="meta">${s.id} · ${t(s.surface === "water" ? "Water surface" : "Shore")} · ${t("access by {a}", { a: t(s.access) })}</p>
+      <dl class="kv"><dt>${t("Status")}</dt><dd>${chip(s.status)}</dd><dt>${t("Since collection")}</dt><dd class="num">${t("{d} days", { d: s.days })}</dd><dt>${t("Objects seen")}</dt><dd class="num">${s.counts ? t("{n} (detected, then reviewed)", { n }) : t("No observation yet")}</dd></dl>
+      ${s.counts ? `<div class="bars">${CLS.map((c, i) => `<div class="bar"><span>${esc(t(c.short))}</span><span class="t"><i style="width:${s.counts[i] / max * 100}%;--c:${c.color}"></i></span><span class="num">${s.counts[i]}</span></div>`).join("")}</div>` : ""}
+      <div class="row">${next}</div>`;
+    const b = $("#detail [data-act]");
+    if (b) b.onclick = () => {
+      if (b.dataset.act === "survey") { S.seg[s.id].status = "candidate"; if (!S.seg[s.id].counts) S.seg[s.id].counts = [2, 1, 0, 1, 1]; save(); toast(t("Drone survey requested for {id}. Sample result added as a candidate.", { id: s.id })); render(); }
+      else if (b.dataset.act === "review") { UI.review = null; UI.reviewSeg = s.id; location.hash = "#review"; }
+      else { UI.routePick = null; location.hash = "#route"; }
+    };
+  }
+
+  /* ---------- 2. detection review ---------- */
+  function scene(surface, dets) {
+    const W = 1000, H = 640;
+    const bg = surface === "water"
+      ? `<defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E7D8F"/><stop offset="1" stop-color="#174C5A"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#w)"/>
+         ${Array.from({ length: 26 }, (_, i) => `<path d="M${(i * 97) % 1000} ${40 + (i * 53) % 600} q20 -8 40 0 t40 0" stroke="#7FBCC8" stroke-opacity=".35" stroke-width="3" fill="none"/>`).join("")}`
+      : `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C7487"/><stop offset=".33" stop-color="#4E9AA6"/><stop offset=".36" stop-color="#E9F1EE"/><stop offset=".42" stop-color="#D8C9A6"/><stop offset="1" stop-color="#C9B68E"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#s)"/>
+         <path d="M0 215 Q150 200 300 222 T620 214 T1000 226 L1000 250 Q800 240 600 248 T200 246 T0 240Z" fill="#F4F8F6" opacity=".8"/>
+         <ellipse cx="910" cy="330" rx="70" ry="38" fill="#4B4F52"/><ellipse cx="80" cy="560" rx="60" ry="30" fill="#55595B"/>
+         ${Array.from({ length: 60 }, (_, i) => `<circle cx="${(i * 173) % 1000}" cy="${270 + (i * 89) % 360}" r="${1 + i % 3}" fill="#B5A27C" opacity=".6"/>`).join("")}`;
+    const obj = d => {
+      const [x1, y1, x2, y2] = d.box, w = x2 - x1, h = y2 - y1, cx = x1 + w / 2, cy = y1 + h / 2;
+      if (d.fp === "white rock") return `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2 - 4}" ry="${h / 2 - 4}" fill="#E8E6E0"/>`;
+      if (d.fp === "sun glare") return `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2}" ry="${h / 2 - 3}" fill="#FFFFFF" opacity=".75"/>`;
+      switch (d.cls) {
+        case "Polystyrene/Styrofoam": return `<rect x="${x1 + 4}" y="${y1 + 4}" width="${w - 8}" height="${h - 8}" rx="6" fill="#F6F6F1" stroke="#D6D3C8" stroke-width="2"/>`;
+        case "PET bottle": return `<rect x="${x1 + 3}" y="${y1 + 5}" width="${w - 6}" height="${h - 10}" rx="${(h - 10) / 2}" fill="#9CC7E8" opacity=".9"/><rect x="${x2 - 8}" y="${cy - 4}" width="6" height="8" fill="#2B6CB0"/>`;
+        case "Net": return `<g stroke="#2F6B3A" stroke-width="2.5" fill="none">${Array.from({ length: 7 }, (_, i) => `<path d="M${x1 + 6} ${y1 + 8 + i * (h - 16) / 6} Q${cx} ${y1 + (i % 2 ? 0 : h)} ${x2 - 6} ${y1 + 8 + ((i + 3) % 7) * (h - 16) / 6}"/>`).join("")}</g>`;
+        case "Buoy": return `<circle cx="${cx}" cy="${cy}" r="${Math.min(w, h) / 2 - 4}" fill="#E4572E"/><circle cx="${cx - 6}" cy="${cy - 6}" r="5" fill="#fff" opacity=".5"/>`;
+        default: return `<path d="M${x1 + 6} ${y2 - 6} L${x1 + 14} ${y1 + 8} L${x2 - 10} ${y1 + 14} L${x2 - 6} ${y2 - 10}Z" fill="#6E6A63"/>`;
+      }
+    };
+    return `<svg class="scene" viewBox="0 0 ${W} ${H}" role="img" aria-label="Illustrated ${surface} scene with litter">${bg}${dets.filter(d => !d.dup).map(obj).join("")}</svg>`;
+  }
+  function severityOf(dets, days) {
+    const kept = dets.filter(d => d.state === "keep");
+    const score = Math.min(100, Math.round(kept.reduce((a, d) => a + (CLS_BY[d.cls] || CLS_BY.Other).hazard * 1.6, 0) + days * 1.2));
+    const level = score >= 75 ? "critical" : score >= 50 ? "high" : score >= 25 ? "medium" : "low";
+    return { score, level, kept };
+  }
+  function newReview(segId) {
+    const s = segById(segId), sm = D.samples[s.surface === "water" ? "water" : "shore"];
+    return { seg: segId, surface: sm.surface, title: sm.title, image: null, size: [1000, 640], source: "sample",
+      dets: sm.detections.map((d, i) => ({ id: "d" + (i + 1), cls: d.cls, conf: d.conf, box: d.box, fp: d.fp, dup: d.dup, state: "keep" })) };
+  }
+  function viewReview() {
+    const all = segs().filter(s => s.status !== "unobserved");
+    if (!UI.reviewSeg || !all.find(s => s.id === UI.reviewSeg)) UI.reviewSeg = (all.find(s => s.status === "candidate") || all[0]).id;
+    if (!UI.review || UI.review.seg !== UI.reviewSeg) UI.review = newReview(UI.reviewSeg);
+    const R = UI.review, s = segById(R.seg), sev = severityOf(R.dets, s.days);
+    const sevCol = { low: "var(--p3)", medium: "var(--p2)", high: "var(--p1)", critical: "var(--p0)" }[sev.level];
+    const [W, H] = R.size;
+    $("#view").innerHTML = `
+      <div class="head"><div><h1>${t("Detection review")}</h1><p>${t("The detector says what it sees and where. A person checks each box: fix the type, drop false positives, merge duplicates. Only approved objects count toward the segment.")}</p></div>
+        <label class="f">${t("Segment")}<select id="rSeg">${all.map(x => `<option value="${x.id}" ${x.id === R.seg ? "selected" : ""}>${x.id} ${esc(x.name)} (${t(ST_LABEL[x.status])})</option>`).join("")}</select></label></div>
+      <div class="review">
+        <div>
+          <div class="stage" id="stage">${R.image ? `<img src="${esc(R.image)}" alt="Uploaded drone image">` : scene(R.surface, R.dets)}
+            <div class="boxes">${R.dets.map(d => { const c = (CLS_BY[d.cls] || CLS_BY.Other).color; const [x1, y1, x2, y2] = d.box;
+              return `<button class="bx ${d.state === "keep" ? "" : "off"}" data-id="${d.id}" style="--c:${c};left:${x1 / W * 100}%;top:${y1 / H * 100}%;width:${(x2 - x1) / W * 100}%;height:${(y2 - y1) / H * 100}%" aria-label="${esc(d.cls)} ${Math.round(d.conf * 100)}%"><span>${esc(t((CLS_BY[d.cls] || CLS_BY.Other).short))} ${Math.round(d.conf * 100)}</span></button>`; }).join("")}</div>
+          </div>
+          <p class="note">${R.source === "api" ? t("Image and boxes from the team's detection server.") : `<span class="sample">${t("Sample")}</span> ${esc(t(R.title))}. ${t(R.surface === "water" ? "Two boxes are planted mistakes for practice: a sun glare marked as litter, and a low-confidence box." : "Two boxes are planted mistakes for practice: a white rock marked as litter, and a bottle boxed twice.")}`}</p>
+          <details class="api card"><summary>${t("Use the team's detection server (FastAPI + YOLO)")}</summary>
+            <div class="api-grid">
+              <label class="f">${t("Server address")}<input type="url" id="apiBase" value="${esc(S.api)}"></label>
+              <div class="row"><label class="f">${t("Surface")}<select id="apiSurf"><option value="shore">${t("Shore")}</option><option value="water">${t("Water")}</option></select></label>
+              <label class="f">${t("Drone image")}<input type="file" id="apiFile" accept="image/*"></label></div>
+              <div class="row"><button class="btn primary" id="apiRun">${ic("arrow-up-tray")}${t("Upload and detect")}</button><span class="muted" id="apiMsg"></span></div>
+            </div></details>
+        </div>
+        <div>
+          <div class="card">
+            <div class="sev"><div class="ring"><svg viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="32" fill="none" stroke="var(--paper)" stroke-width="8"/><circle cx="37" cy="37" r="32" fill="none" stroke="${sevCol}" stroke-width="8" stroke-dasharray="${(sev.score / 100 * 201.06).toFixed(1)} 201.06" transform="rotate(-90 37 37)"/></svg><b class="num">${sev.score}</b></div>
+              <div><b>${t("{lvl} severity", { lvl: t(sev.level.charAt(0).toUpperCase() + sev.level.slice(1)) })}</b><div class="muted" style="font-size:13.5px">${t("{n} confirmed objects, {d} days since collection. Rule-based score, recalculated as you review.", { n: sev.kept.length, d: s.days })}</div></div></div>
+            <div class="tscroll"><table class="dets"><thead><tr><th>${t("Type")}</th><th>${t("Conf.")}</th><th>${t("Decision")}</th></tr></thead><tbody>
+              ${R.dets.map(d => `<tr class="${d.state === "keep" ? "" : "off"}" data-row="${d.id}"><td><select data-cls="${d.id}" aria-label="Type for ${d.id}">${CLS.map(c => `<option value="${esc(c.id)}" ${c.id === d.cls ? "selected" : ""}>${esc(t(c.short))}</option>`).join("")}</select></td>
+                <td class="c">${Math.round(d.conf * 100)}%</td>
+                <td><select data-state="${d.id}" aria-label="Decision for ${d.id}"><option value="keep" ${d.state === "keep" ? "selected" : ""}>${t("Confirm")}</option><option value="fp" ${d.state === "fp" ? "selected" : ""}>${t("Not litter")}</option><option value="dup" ${d.state === "dup" ? "selected" : ""}>${t("Duplicate")}</option></select></td></tr>`).join("")}
+            </tbody></table></div>
+            <div class="row" style="margin-top:12px;justify-content:space-between"><span class="muted" style="font-size:13px">${t("{n} removed", { n: R.dets.filter(d => d.state !== "keep").length })}</span>
+              <button class="btn accent" id="approve">${ic("check")}${t("Approve {n} objects", { n: sev.kept.length })}</button></div>
+          </div>
+        </div>
+      </div>`;
+    $("#rSeg").onchange = e => { UI.reviewSeg = e.target.value; UI.review = null; viewReview(); };
+    $$("[data-cls]").forEach(sel => sel.onchange = () => { R.dets.find(d => d.id === sel.dataset.cls).cls = sel.value; viewReview(); });
+    $$("[data-state]").forEach(sel => sel.onchange = () => { R.dets.find(d => d.id === sel.dataset.state).state = sel.value; viewReview(); });
+    $$(".bx").forEach(b => {
+      b.onmouseenter = () => { const r = $(`[data-row="${b.dataset.id}"]`); if (r) r.style.background = "var(--sea-soft)"; };
+      b.onmouseleave = () => { const r = $(`[data-row="${b.dataset.id}"]`); if (r) r.style.background = ""; };
+      b.onclick = () => { const d = R.dets.find(x => x.id === b.dataset.id); d.state = d.state === "keep" ? "fp" : "keep"; viewReview(); };
+    });
+    $("#approve").onclick = () => {
+      const counts = CLS.map(c => sev.kept.filter(d => d.cls === c.id).length);
+      Object.assign(S.seg[R.seg], { counts, status: S.seg[R.seg].status === "planned" ? "planned" : "verified" });
+      save(); toast(t("{id} verified with {n} objects. It now shows up in Routes & tasks.", { id: R.seg, n: sev.kept.length })); render();
+    };
+    $("#apiBase").onchange = e => { S.api = e.target.value.trim().replace(/\/$/, ""); save(); };
+    $("#apiSurf").value = R.surface === "water" ? "water" : "shore";
+    $("#apiRun").onclick = runApi;
+  }
+  async function runApi() {
+    const f = $("#apiFile").files[0], msg = $("#apiMsg"), base = apiBase(($("#apiBase").value || "").trim());
+    if (!f) { msg.textContent = t("Choose an image first."); return; }
+    if (!base) { msg.textContent = t("Enter a server address that starts with http:// or https://."); return; }
+    if (!/^image\/(png|jpe?g|webp)$/.test(f && f.type || "") || f.size > 20 * 1024 * 1024) { msg.textContent = t("Choose a JPG, PNG or WebP image up to 20 MB."); return; }
+    S.api = base; save();
+    msg.textContent = t("Uploading…");
+    try {
+      const s = segById(UI.reviewSeg), fd = new FormData();
+      fd.append("file", f); fd.append("segment_id", s.id); fd.append("surface_type", $("#apiSurf").value); fd.append("days_since_collection", String(s.days));
+      const o = await (await fetch(base + "/api/observations", { method: "POST", body: fd })).json();
+      if (!o.observation_id || !/^[A-Za-z0-9_-]{1,64}$/.test(o.observation_id)) throw new Error("upload failed");
+      msg.textContent = t("Detecting…");
+      const r = await fetch(base + "/api/observations/" + encodeURIComponent(o.observation_id) + "/detect", { method: "POST" });
+      const d = await r.json(); if (!r.ok) throw new Error("HTTP " + r.status);
+      let img = null; try { const u = new URL(String(d.image_url || ""), base); if (/^https?:$/.test(u.protocol)) img = u.href; } catch (e) { img = null; }
+      const sz = Array.isArray(d.image_size) ? [num(d.image_size[0], 1000), num(d.image_size[1], 640)] : [1000, 640];
+      UI.review = { seg: s.id, surface: $("#apiSurf").value, title: "", source: "api",
+        image: img, size: sz,
+        dets: (Array.isArray(d.detections) ? d.detections.slice(0, 300) : []).filter(x => x && Array.isArray(x.box) && x.box.length === 4).map((x, i) => ({
+          id: "d" + (i + 1), cls: CLS_BY[x.class] ? x.class : "Other", conf: Math.min(1, Math.max(0, num(x.confidence, 0))),
+          box: x.box.map(v => num(v, 0)), state: "keep" })) };
+      viewReview(); toast(t("Detector found {n} objects.", { n: UI.review.dets.length }));
+    } catch (e) {
+      msg.textContent = t("Could not reach the server ({e}). Is FastAPI running on that address?", { e: e.message });
+    }
+  }
+
+  /* ---------- 3. routes & tasks ---------- */
+  const hav = (a, b) => { const R = 6371, t = x => x * Math.PI / 180, dLa = t(b.lat - a.lat), dLo = t(b.lng - a.lng);
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const ROAD = 1.3, KMH = 30, STOP_MIN = 20, CO2_PER_KM = 0.26;
+  function tourLen(depot, pts) { let d = 0, p = depot; pts.forEach(x => { d += hav(p, x); p = x; }); return (d + (pts.length ? hav(p, depot) : 0)) * ROAD; }
+  function solve(depot, pts) {
+    const left = pts.slice(), out = []; let cur = depot;
+    while (left.length) { left.sort((a, b) => hav(cur, a) - hav(cur, b)); cur = left.shift(); out.push(cur); }
+    let improved = true;
+    while (improved) { improved = false;
+      for (let i = 0; i < out.length - 1; i++) for (let k = i + 1; k < out.length; k++) {
+        const c = out.slice(0, i).concat(out.slice(i, k + 1).reverse(), out.slice(k + 1));
+        if (tourLen(depot, c) + 1e-9 < tourLen(depot, out)) { out.splice(0, out.length, ...c); improved = true; }
+      } }
+    return out;
+  }
+  function viewRoute() {
+    const r = region(), all = segs();
+    const ready = all.filter(s => s.status === "verified");
+    if (!UI.routePick || UI.routePick.region !== S.region) UI.routePick = { region: S.region, ids: ready.map(s => s.id) };
+    const pick = ready.filter(s => UI.routePick.ids.includes(s.id));
+    const order = solve(r.depot, pick), km = tourLen(r.depot, order), base = tourLen(r.depot, pick);
+    const mins = km / KMH * 60 + order.length * STOP_MIN, saved = base - km;
+    const tasks = S.tasks.filter(t => t.region === S.region);
+    $("#view").innerHTML = `
+      <div class="head"><div><h1>${esc(t("Routes & tasks"))}</h1><p>${t("Pick verified segments, get a suggested visit order from the depot, then turn it into a task that a person approves and assigns. Weight is entered only after collection, as a measured number.")}</p></div><span class="sample">${t("Sample route model")}</span></div>
+      <div class="route">
+        <div class="card">
+          <h2>${t("Verified segments")}</h2>
+          <div class="pick">${ready.map(s => `<label><input type="checkbox" data-pick="${s.id}" ${UI.routePick.ids.includes(s.id) ? "checked" : ""}><span>${esc(s.name)}<br><small>${s.id} · ${t("{n} objects", { n: total(s.counts) })} · ${t(s.access)}</small></span>${prioTag(priority(s))}</label>`).join("") || `<p class="muted">${t("No verified segments yet. Approve some in Detection review.")}</p>`}</div>
+          <div class="stats"><div class="stat"><small>${t("Distance")}</small><b>${km.toFixed(1)}</b> km${saved > 0.05 ? `<br><em>${t("{n} km shorter", { n: saved.toFixed(1) })}</em>` : ""}</div>
+            <div class="stat"><small>${t("Time")}</small><b>${Math.floor(mins / 60)}h ${Math.round(mins % 60)}m</b></div>
+            <div class="stat"><small>${t("Vehicle CO₂")}</small><b>${(km * CO2_PER_KM).toFixed(1)}</b> kg</div></div>
+          <ol class="order"><li class="depot"><span>${esc(t(r.depot.name))}</span><span></span></li>${order.map(s => `<li><span>${esc(s.name)}</span><small class="muted">${s.id}</small></li>`).join("")}</ol>
+          <p class="note">${esc(t('Estimate: straight-line distance × {r} for roads, {k} km/h, {m} min per stop, {c} kg CO₂ per km. "Shorter" compares with visiting in ID order.', { r: ROAD, k: KMH, m: STOP_MIN, c: CO2_PER_KM }))}</p>
+          <div class="row" style="margin-top:12px"><button class="btn accent" id="mkTask" ${order.length ? "" : "disabled"}>${t("Create task for {n} stops", { n: order.length })}</button></div>
+        </div>
+        <div>
+          <div class="mapbox" id="rmap"></div>
+          <div class="card" style="margin-top:14px">
+            <h2>${t("Tasks in {r}", { r: esc(t(r.name)) })}</h2>
+            ${tasks.length ? `<div class="tscroll"><table class="tasks"><thead><tr><th>${t("Task")}</th><th>${t("Stops")}</th><th>${t("Assigned to")}</th><th>${t("Status")}</th><th>${t("Measured kg")}</th><th></th></tr></thead><tbody>
+              ${tasks.map(tk => `<tr><td><b>${tk.id}</b><br><small class="muted">${tk.km.toFixed(1)} km</small></td><td>${tk.segs.join(", ")}</td>
+                <td><input type="text" data-who="${tk.id}" value="${esc(tk.who)}" placeholder="${t("Names")}" ${tk.status === "collected" ? "disabled" : ""}></td>
+                <td class="st">${tk.status === "collected" ? chip("collected") : chip("planned")}</td>
+                <td>${tk.status === "collected" ? `<b class="num">${tk.kg}</b>` : `<input type="number" min="0" step="0.1" data-kg="${tk.id}" placeholder="${t("e.g. 12.4")}" style="width:90px">`}</td>
+                <td>${tk.status === "collected" ? "" : `<button class="btn sm primary" data-done="${tk.id}">${t("Mark collected")}</button>`}</td></tr>`).join("")}</tbody></table></div>`
+              : `<p class="muted">${t("No tasks yet.")}</p>`}
+          </div>
+        </div>
+      </div>`;
+    $$("[data-pick]").forEach(c => c.onchange = () => { const ids = UI.routePick.ids; c.checked ? ids.push(c.dataset.pick) : ids.splice(ids.indexOf(c.dataset.pick), 1); viewRoute(); });
+    const btn = $("#mkTask"); if (btn) btn.onclick = () => {
+      const id = "T-" + String(S.taskNo++).padStart(3, "0");
+      S.tasks.push({ id, region: S.region, segs: order.map(s => s.id), km, who: "", status: "planned", kg: null });
+      order.forEach(s => S.seg[s.id].status = "planned"); UI.routePick = null; save(); toast(t("{id} created. Assign people, then mark it collected after the clean-up.", { id })); render();
+    };
+    $$("[data-who]").forEach(i => i.onchange = () => { S.tasks.find(x => x.id === i.dataset.who).who = i.value; save(); });
+    $$("[data-done]").forEach(b => b.onclick = () => {
+      const tk = S.tasks.find(x => x.id === b.dataset.done), kg = parseFloat($(`[data-kg="${tk.id}"]`).value);
+      if (!tk.who.trim()) { toast(t("Assign at least one person first.")); return; }
+      if (!(kg > 0)) { toast(t("Enter the measured weight in kg.")); return; }
+      tk.status = "collected"; tk.kg = kg; tk.segs.forEach(id => Object.assign(S.seg[id], { status: "collected", days: 0 }));
+      save(); toast(t("{id} collected: {kg} kg measured.", { id: tk.id, kg })); render();
+    });
+    const m = makeMap($("#rmap"), { tiles: "dark_all" });
+    if (m) {
+      const dep = L.marker([r.depot.lat, r.depot.lng], { icon: L.divIcon({ className: "", html: `<div class="mk" style="--c:var(--buoy);width:24px;height:24px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700">D</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(m);
+      dep.bindTooltip(t(r.depot.name));
+      all.filter(s => !order.includes(s)).forEach(s => marker(m, s, false));
+      order.forEach((s, i) => marker(m, s, false, i + 1).bindTooltip(s.name));
+      if (order.length) {
+        const line = [[r.depot.lat, r.depot.lng], ...order.map(s => [s.lat, s.lng]), [r.depot.lat, r.depot.lng]];
+        L.polyline(line, { color: "#13262B", weight: 3, dashArray: "6 6" }).addTo(m);
+        m.fitBounds(line, { padding: [30, 30], animate: false });
+      }
+    }
+  }
+
+  /* ---------- 4. citizen clean-ups (user app: dark / light) ---------- */
+  const KIND = { beach: ["Beach", "var(--k-beach)"], boat: ["Sea", "var(--k-sea)"], river: ["River", "var(--k-sea)"], rocky: ["Rocky shore", "var(--k-rock)"] };
+  const kname = k => t(KIND[k][0]);
+  /* Illustrated persona avatars, drawn from the initials (no real photos). */
+  const SKIN = ["#F5D0B5", "#E8B48F", "#C98C63", "#A8714B", "#7A4E33", "#F2C9A0"];
+  const HAIR = ["#1E1A18", "#3B2A20", "#6B4428", "#A0682F", "#D9B36C", "#2B2B3A", "#8C3B2F"];
+  const SHIRT = ["#C6F36B", "#FF9A3C", "#8FD3FF", "#FFB4C8", "#B9A7FF", "#F2F2EE", "#2F6B5A"];
+  const BG = ["#F3E2C7", "#CFE8F7", "#F8D5DE", "#D9F0D2", "#E6DDF8", "#FFE7B8", "#D6E4E1"];
+  function face(t) {
+    let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const pick = (a, k) => a[(h >>> k) % a.length], style = (h >>> 3) % 4, glasses = (h >>> 11) % 5 === 0;
+    const sk = pick(SKIN, 1), hr = pick(HAIR, 5), sh = pick(SHIRT, 9), bg = pick(BG, 13);
+    const hair = [
+      `<path d="M10 19c0-7 4.5-11 10-11s10 4 10 11c-2-3-5-5-10-5s-8 2-10 5z" fill="${hr}"/>`,
+      `<path d="M9 22c0-9 5-13 11-13s11 4 11 13v8c-1-5-2-9-3-12-3 2-7 3-12 2-2 2-4 6-4 10z" fill="${hr}"/>`,
+      `<circle cx="20" cy="7.5" r="4" fill="${hr}"/><path d="M10.5 19c0-6.5 4-10 9.5-10s9.5 3.5 9.5 10c-2.5-3-5.5-4.5-9.5-4.5s-7 1.5-9.5 4.5z" fill="${hr}"/>`,
+      `<path d="M9.5 17c1-5 5-8 10.5-8s9.5 3 10.5 8z" fill="${sh}"/><rect x="8" y="15.5" width="24" height="3" rx="1.5" fill="${sh}"/>`
+    ][style];
+    return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="${bg}"/>
+      <path d="M6 40c1-8 7-12 14-12s13 4 14 12z" fill="${sh}"/><rect x="17" y="24" width="6" height="6" rx="2" fill="${sk}"/>
+      <ellipse cx="20" cy="19" rx="8" ry="9" fill="${sk}"/>${hair}
+      <circle cx="17" cy="19.5" r="1" fill="#1E1A18"/><circle cx="23" cy="19.5" r="1" fill="#1E1A18"/>
+      ${glasses ? `<g fill="none" stroke="#1E1A18" stroke-width=".8"><circle cx="17" cy="19.5" r="2.3"/><circle cx="23" cy="19.5" r="2.3"/><path d="M19.3 19.5h1.4"/></g>` : ""}
+      <path d="M17.5 23.2c1.5 1.2 3.5 1.2 5 0" stroke="#8A4B3A" stroke-width="1" fill="none" stroke-linecap="round"/></svg>`;
+  }
+  const av = (t, me) => me && UI.myPhoto
+    ? `<span class="av me"><img src="${esc(safeImg(UI.myPhoto) || "")}" alt="You"></span>`
+    : `<span class="av${me ? " me" : ""}" title="${me ? "You" : ""}">${me ? `<b>ME</b>` : face(t)}</span>`;
+  const people = e => (S.events[e.id].me ? ["ME"] : []).concat(e.people);
+  const hh = h => String(Math.floor(h)).padStart(2, "0") + ":" + (h % 1 ? "30" : "00");
+  const dlabel = d => new Date(d + "T00:00:00").toLocaleDateString(LOC(), { weekday: "short", day: "numeric", month: "short" });
+  function viewCitizen() {
+    const evs = D.events[S.region], proofs = S.proofs.filter(p => p.region === S.region);
+    if (!UI.ev || !evs.find(e => e.id === UI.ev)) UI.ev = evs[0].id;
+    const sel = evs.find(e => e.id === UI.ev), selSeg = segById(sel.seg), st = S.events[sel.id];
+    const mine = proofs.filter(p => p.status === "approved").length * 10;
+    const board = D.leaders[S.region].map(([n, a, pts]) => [n, a, pts + (n === "Ocean Bridge team" ? mine : 0)]).sort((a, b) => b[2] - a[2]);
+    const joinedTotal = evs.reduce((a, e) => a + S.events[e.id].joined, 0), myCount = evs.filter(e => S.events[e.id].me).length;
+    const dates = [...new Set(evs.map(e => e.date))].sort(), H0 = 6, H1 = 18, span = H1 - H0;
+    $("#view").innerHTML = `
+      <div class="u">
+        <div class="u-top">
+          <div><h1>${t("Clean-ups near you")}</h1><p>${t("Pick a clean-up near you, join with one tap, and send before/after photos for points.")} <span class="sample">${t("Sample events and people")}</span></p></div>
+          <div class="row"><label class="u-me">${av("ME", true)}<span>${ic("camera")}${t(UI.myPhoto ? "Change my photo" : "Add my photo")}</span><input type="file" accept="image/*" id="myPhoto"></label></div>
+        </div>
+        <div class="u-stats">
+          <div class="u-card"><small>${t("Clean-ups this week")}</small><b class="num">${evs.length}</b><span>${esc(t(region().name))}</span></div>
+          <div class="u-card"><small>${t("People joined")}</small><b class="num">${joinedTotal}</b><span>${t("across all clean-ups")}</span></div>
+          <div class="u-card hi"><small>${t("Your clean-ups")}</small><b class="num">${myCount}</b><span>${t("{n} points from proofs", { n: mine })}</span></div>
+        </div>
+        <div class="u-grid">
+          <div class="u-card tl">
+            <div class="row" style="justify-content:space-between"><h2>${t("Clean-up timeline")}</h2><span class="u-muted">${t("{a} to {b}", { a: hh(H0), b: hh(H1) })}</span></div>
+            <div class="tl-body">
+              ${dates.map(d => `<div class="tl-row"><span class="tl-d">${dlabel(d)}</span><div class="tl-lane">${[0, 1, 2, 3, 4, 5, 6].map(g => `<i class="tl-g" style="left:${g / 6 * 100}%"></i>`).join("")}
+                ${evs.filter(e => e.date === d).map(e => { const ps = people(e), k = KIND[e.kind];
+                  return `<button class="pill${e.id === UI.ev ? " on" : ""}" data-ev="${e.id}" style="--c:${k[1]};left:${(e.start - H0) / span * 100}%;width:${(e.end - e.start) / span * 100}%" title="${esc(segById(e.seg).name)}, ${t("{a} to {b}", { a: hh(e.start), b: hh(e.end) })}">
+                    <span class="stack">${ps.slice(0, (e.end - e.start) >= 3 ? 4 : 2).map(t => av(t, t === "ME")).join("")}</span><span class="cnt">${S.events[e.id].joined}</span></button>`; }).join("")}
+              </div></div>`).join("")}
+              <div class="tl-axis">${[6, 8, 10, 12, 14, 16, 18].map(h => `<span style="left:${(h - H0) / span * 100}%">${h}</span>`).join("")}</div>
+            </div>
+            <div class="tl-legend">${[["beach", "Beach"], ["boat", "Sea or river"], ["rocky", "Rocky shore"]].map(([k, l]) => `<span><i style="--c:${KIND[k][1]}"></i>${t(l)}</span>`).join("")}<span class="u-muted" style="margin-left:auto">${t("Total {n}", { n: joinedTotal })}</span></div>
+          </div>
+          <div class="u-card mapc">
+            <div class="mapbox u-map" id="umap"></div>
+            <div class="evd">
+              <div class="row" style="justify-content:space-between"><h2>${esc(selSeg.name)}</h2><span class="tag" style="--c:${KIND[sel.kind][1]}">${kname(sel.kind)}</span></div>
+              <p class="u-muted">${dlabel(sel.date)} · ${t("{a} to {b}", { a: hh(sel.start), b: hh(sel.end) })} · ${esc(sel.host)}</p>
+              <div class="row"><span class="stack big">${people(sel).slice(0, 6).map(t => av(t, t === "ME")).join("")}</span><span class="u-muted num">${t("{a} of {b} joined", { a: st.joined, b: sel.spots })}</span></div>
+              <div class="meter u-meter"><i style="width:${Math.min(100, st.joined / sel.spots * 100)}%"></i></div>
+              <button class="u-btn${st.me ? " ghost" : ""}" data-join="${sel.id}" ${!st.me && st.joined >= sel.spots ? "disabled" : ""}>${ic(st.me ? "user-minus" : "user-plus")}${t(st.me ? "Leave this clean-up" : "Join this clean-up")}</button>
+            </div>
+          </div>
+        </div>
+        <div class="u-grid two">
+          <div class="u-card">
+            <h2>${t("Send your proof")}</h2>
+            <label class="f u-f">${t("Clean-up")}<select id="pEv">${evs.map(e => `<option value="${e.id}" ${e.id === UI.ev ? "selected" : ""}>${esc(segById(e.seg).name)}, ${dlabel(e.date)}</option>`).join("")}</select></label>
+            <div class="proof">
+              <div class="drop">${UI.proof.before ? `<img src="${esc(safeImg(UI.proof.before) || "")}" alt="">` : t("Before photo") + "<br>" + t("tap to choose")}<input type="file" accept="image/*" data-ph="before" aria-label="Before photo"></div>
+              <div class="drop">${UI.proof.after ? `<img src="${esc(safeImg(UI.proof.after) || "")}" alt="">` : t("After photo") + "<br>" + t("tap to choose")}<input type="file" accept="image/*" data-ph="after" aria-label="After photo"></div>
+            </div>
+            <div class="row" style="margin-top:12px;align-items:flex-end"><label class="f u-f">${t("Bags filled")}<input type="number" id="pBags" min="1" value="2" style="width:90px"></label>
+              <button class="u-btn" id="pSend" ${UI.proof.before && UI.proof.after ? "" : "disabled"}>${ic("paper-airplane")}${t("Send for review")}</button></div>
+            <p class="u-muted" style="font-size:13px;margin:8px 0 0">${t("Photos stay in this browser for the demo.")}</p>
+          </div>
+          <div class="u-card">
+            <h2>${t("Leaderboard")}</h2>
+            <ol class="lb">${board.map(([n, a, pts], i) => `<li><b class="r">${i + 1}</b>${n === "Ocean Bridge team" ? av("ME", true) : av(a)}<span>${esc(t(n))}</span><b class="num">${pts}</b></li>`).join("")}</ol>
+            <p class="u-muted" style="font-size:13px;margin:10px 0 0">${t("10 points per approved proof. Rewards such as local vouchers are a service idea; funding and partners are not set.")}</p>
+          </div>
+        </div>
+        <details class="u-card staff"${proofs.some(p => p.status === "pending") ? " open" : ""}><summary>${t("Staff: proof review ({n} waiting)", { n: proofs.filter(p => p.status === "pending").length })}</summary>
+          ${proofs.length ? `<div class="tscroll"><table class="queue"><thead><tr><th>${t("Clean-up")}</th><th>${t("Bags")}</th><th>${t("Status")}</th><th></th></tr></thead><tbody>${proofs.slice().reverse().map(p => `<tr><td>${esc(segById(p.seg).name)}<br><small class="u-muted">${esc(p.at)}</small></td><td class="num">${p.bags}</td><td>${t(p.status === "pending" ? "Waiting" : p.status === "approved" ? "Approved" : "Rejected")}</td>
+            <td>${p.status === "pending" ? `<div class="row"><button class="u-btn sm" data-ok="${p.id}">${t("Approve")}</button><button class="u-btn sm ghost" data-no="${p.id}">${t("Reject")}</button></div>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="u-muted">${t("No proofs sent yet.")}</p>`}
+        </details>
+      </div>`;
+    $("#myPhoto").onchange = e => readPhoto(e.target.files[0], v => { UI.myPhoto = v; viewCitizen(); });
+    $$("[data-ev]").forEach(b => b.onclick = () => { UI.ev = b.dataset.ev; viewCitizen(); });
+    $$("[data-join]").forEach(b => b.onclick = () => { const x = S.events[b.dataset.join]; x.me = !x.me; x.joined += x.me ? 1 : -1; save(); toast(t(x.me ? "You joined. See you on the beach!" : "You left this clean-up.")); viewCitizen(); });
+    $$("[data-ph]").forEach(inp => inp.onchange = () => { const k = inp.dataset.ph; if (k !== "before" && k !== "after") return; readPhoto(inp.files[0], v => { UI.proof[k] = v; viewCitizen(); }); });
+    $("#pSend").onclick = () => {
+      const e = evs.find(x => x.id === $("#pEv").value);
+      S.proofs.push({ id: "P" + Date.now(), region: S.region, seg: e.seg, bags: Math.max(1, parseInt($("#pBags").value, 10) || 1), status: "pending", at: new Date().toLocaleString() });
+      UI.proof = { before: null, after: null }; save(); toast(t("Proof sent. Staff will check it.")); viewCitizen();
+    };
+    $$("[data-ok]").forEach(b => b.onclick = () => { S.proofs.find(p => p.id === b.dataset.ok).status = "approved"; save(); toast(t("Approved: +10 points for Ocean Bridge team.")); viewCitizen(); });
+    $$("[data-no]").forEach(b => b.onclick = () => { S.proofs.find(p => p.id === b.dataset.no).status = "rejected"; save(); viewCitizen(); });
+    const m = makeMap($("#umap"), { tiles: "dark_all" });
+    if (m) {
+      evs.forEach(e => { const g = segById(e.seg), ps = people(e), on = e.id === UI.ev;
+        L.marker([g.lat, g.lng], { icon: L.divIcon({ className: "", html: `<div class="pin${on ? " on" : ""}" style="--c:${KIND[e.kind][1]}">${av(ps[0], ps[0] === "ME")}<b>${S.events[e.id].joined}</b></div>`, iconSize: [64, 34], iconAnchor: [17, 17] }), title: g.name })
+          .addTo(m).on("click", () => { UI.ev = e.id; viewCitizen(); }); });
+      m.setView([selSeg.lat, selSeg.lng], region().zoom, { animate: false });
+    }
+  }
+
+  /* ---------- 0. overview ---------- */
+  function viewHome() {
+    const here = segs();
+    const seen = here.filter(x => x.counts && x.status !== "unobserved");
+    const objs = seen.reduce((a, x) => a + total(x.counts), 0);
+    const joined = D.events[S.region].reduce((a, e) => a + S.events[e.id].joined, 0);
+    const rank = x => "P0P1P2P3".indexOf(priority(x));
+    const hot = here.filter(priority).sort((a, b) => rank(a) - rank(b) || b.days - a.days);
+    // chart: objects per segment this week, and a sample of last week
+    const raw = here.map(x => x.counts ? total(x.counts) : 0);
+    const smooth = a => a.map((v, k) => (a[k - 1] ?? v) * .25 + v * .5 + (a[k + 1] ?? v) * .25);
+    const now = smooth(raw), last = smooth(raw.map((v, k) => Math.max(0, v * .72 + ((k * 37) % 7) - 3)));
+    $("#view").innerHTML = `
+      <section class="hm">
+        <svg class="hm-defs" aria-hidden="true" focusable="false"><defs>
+          <filter id="soft" x="-2%" y="-50%" width="104%" height="200%"><feGaussianBlur stdDeviation=".22"/></filter><filter id="fine"><feGaussianBlur stdDeviation=".03"/></filter>
+        </defs></svg>
+        <svg class="hm-water" viewBox="0 -8 100 16" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="hm-word" aria-label="CLEANUP"><span class="a" aria-hidden="true">CLEANUP</span><span class="b" aria-hidden="true">CLEANUP</span></div>
+        <svg class="hm-wave" viewBox="0 -8 100 16" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <img class="hm-fish" src="img/clownfish.webp" alt="" width="360" height="303">
+        <div class="hm-bub" aria-hidden="true">${[[54, 4.2, 0.5, 0], [56.5, 6.5, 0.35, 1.6], [61, 5.4, 0.28, 3.1], [48, 8, 0.4, 2.2], [66, 9, 0.3, 4.4], [39, 6.2, 0.25, 1.1], [73, 6.8, 0.38, 3.6]].map(([x, y, s, d]) => `<i style="left:${x}%;top:calc(${y}cqw + var(--surf));width:${s}cqw;height:${s}cqw;animation-delay:-${d}s"></i>`).join("")}</div>
+        <p class="hm-sub">${t("Jeju and Da Nang ocean cleanup")}</p>
+        <a class="pill-btn hm-cta" href="#map">${t("View Dashboard")}</a>
+        <div class="hm-panel">
+          <div class="hm-l">
+            <h2>${t("Today's Analytics")}</h2>
+            <p class="hm-cap">${t("Litter checked by people on the {r} coast (sample data)", { r: esc(t(region().name)) })}</p>
+            <div class="hm-stats">
+              <div><b class="num">${objs}</b><small>${t("objects")}</small><span>${t("Litter Confirmed")}</span></div>
+              <div><b class="num">${here.length}</b><small>${t("segments")}</small><span>${t("Coast Watched")}</span></div>
+              <div><b class="num">${joined}</b><small>${t("people")}</small><span>${t("Joined Clean-ups")}</span></div>
+            </div>
+            <div class="hm-row">
+              <div class="hm-box">
+                <div class="hm-head"><b>${t("Objects by Segment")}</b>
+                  <span class="hm-key"><i></i>${t("This week")}<i class="o"></i>${t("Last week")}</span>
+                  <input class="hm-search" id="hmQ" type="search" placeholder="${t("Search...")}" aria-label="${t("Search segments")}"></div>
+                <svg class="hm-chart" id="hmChart" aria-hidden="true"></svg>
+              </div>
+              <div class="hm-box">
+                <div class="hm-head"><b>${t("Hotspots")}</b></div>
+                <ol class="hm-hot" id="hmHot"></ol>
+              </div>
+            </div>
+          </div>
+          <div class="hm-r">
+            <h2>${t("Heatmap")}</h2>
+            <p class="hm-cap">${t("Where to check first")}</p>
+            <div class="hm-map"><div id="hmap"></div><a class="pill-btn sm hm-full" href="#map">${t("View Full Map")}</a></div>
+          </div>
+        </div>
+      </section>`;
+    // water surface: one function drives the wave drawing and where the letters are cut
+    const wave = x => -2.1 * Math.exp(-(((x - 51) / 10) ** 2)) - 0.55 * Math.exp(-(((x - 75) / 7) ** 2)) - 0.35 * Math.exp(-(((x - 24) / 8) ** 2)) - 0.09 * (1 + Math.sin(x * 0.45)); // never below the photo's water line (y = 0)
+    const xs = Array.from({ length: 201 }, (_, i) => i / 2);
+    const pt = (x, dy = 0) => `${x},${(wave(x) + dy).toFixed(3)}`;
+    const crest = xs.map(x => pt(x)).join(" ");
+    const wd = $(".hm-word"), SPLIT = 68.3, EM = parseFloat(getComputedStyle(wd).fontSize) / (wd.clientWidth / 100) || 15; // surface at 68.3% of the word box; EM = word height in cqw
+    const cut = xs.filter((x, k) => k % 2 === 0).map(x => `${x}% ${(SPLIT + wave(x) / EM * 100).toFixed(2)}%`);
+    $(".hm-word .a").style.clipPath = `polygon(0 0, 100% 0, ${cut.slice().reverse().join(", ")})`;
+    $(".hm-word .b").style.clipPath = `polygon(${cut.join(", ")}, 100% 100%, 0 100%)`;
+    // foam: irregular clusters along the crest, denser where the swell breaks
+    const foam = []; for (let k = 0; k < 220; k++) { const r1 = ((k * 7919) % 1000) / 1000, r2 = ((k * 104729) % 997) / 997, x = r1 * 100, h = -wave(x);
+      if (r2 > 0.25 + (h > 0.8 ? -0.2 : 0.35)) continue; foam.push(`<circle cx="${x.toFixed(2)}" cy="${(wave(x) + (r2 - 0.3) * 0.35).toFixed(2)}" r="${(0.04 + r2 * 0.12).toFixed(3)}"/>`); }
+    $(".hm-water").innerHTML = `<polygon points="${crest} 100,0.05 0,0.05" fill="#1366CA"/><polygon points="${crest} 100,0.05 0,0.05" fill="rgba(140,210,255,.3)"/>`;
+    const band = xs.map(x => pt(x, -0.04)).join(" ") + " " + xs.slice().reverse().map(x => pt(x, 0.1 + 0.32 * Math.max(0, -wave(x)) / 2.1)).join(" ");
+    $(".hm-wave").innerHTML = `
+      <polyline points="${xs.map(x => pt(x, 0.22)).join(" ")}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width=".5" filter="url(#soft)"/>
+      <polygon points="${band}" fill="rgba(255,255,255,.5)" filter="url(#soft)"/>
+      <polyline points="${crest}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".12" stroke-linejoin="round"/>
+      <g fill="#fff" opacity=".75" filter="url(#fine)">${foam.join("")}</g>`;
+    const hotList = q => {
+      const l = hot.filter(x => !q || (x.name + " " + x.id).toLowerCase().includes(q.toLowerCase())).slice(0, 4);
+      $("#hmHot").innerHTML = l.map((x, k) => `<li><a href="#map" data-go="${x.id}"><em>H-${k + 1}</em><span>${esc(x.name)}<small>${t("{n} objects", { n: x.counts ? total(x.counts) : 0 })}, ${priority(x)}</small></span></a></li>`).join("") || `<li class="none">${t("No segment matches these filters.")}</li>`;
+      $$("#hmHot [data-go]").forEach(a => a.onclick = () => { UI.selected = a.dataset.go; });
+    };
+    hotList("");
+    $("#hmQ").oninput = e => hotList(e.target.value.trim());
+    const draw = () => {
+      const svg = $("#hmChart"); if (!svg) return;
+      const W = Math.max(200, svg.clientWidth), H = Math.max(100, svg.clientHeight), pl = 26, pb = 18, pt = 6;
+      const max = Math.max(1, ...now, ...last), n = now.length;
+      const X = k => pl + k / Math.max(1, n - 1) * (W - pl - 6), Y = v => pt + (1 - v / max) * (H - pt - pb);
+      const path = arr => arr.map((v, k) => [X(k), Y(v)]).reduce((d, p, k, a) => {
+        if (!k) return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+        const p0 = a[k - 2] || a[k - 1], p1 = a[k - 1], p3 = a[k + 1] || p;
+        const c1 = [p1[0] + (p[0] - p0[0]) / 6, p1[1] + (p[1] - p0[1]) / 6], c2 = [p[0] - (p3[0] - p1[0]) / 6, p[1] - (p3[1] - p1[1]) / 6];
+        return d + ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`; }, "");
+      const ticks = [0, .33, .66, 1].map(f => Math.round(max * f));
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.innerHTML = ticks.map(v => `<line x1="${pl}" x2="${W - 6}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("")
+        + `<path class="l2" d="${path(last)}"/><path class="l1" d="${path(now)}"/>`
+        + here.map((x, k) => k % 2 ? "" : `<text x="${X(k)}" y="${H - 3}" text-anchor="middle">${esc(x.id.slice(3))}</text>`).join("");
+    };
+    draw(); if (window.ResizeObserver) { const ro = new ResizeObserver(draw); ro.observe($("#hmChart")); UI.homeRO && UI.homeRO.disconnect(); UI.homeRO = ro; }
+    const m = makeMap($("#hmap"), { tiles: "none" });
+    if (m) {
+      m.zoomControl.remove(); m.attributionControl.setPrefix(false); m.setZoom(region().zoom - 1, { animate: false });
+      const land = (window.OCEAN_LAND || {})[S.region] || [];
+      const pts = here.map(x => [x.lat, x.lng]);
+      if (land.length) L.polygon(land.map(r => [r.map(([lng, lat]) => [lat, lng])]), { stroke: false, fillColor: "#F4F8FF", fillOpacity: .95, interactive: false, fillRule: "nonzero", noClip: true, smoothFactor: 0 }).addTo(m);
+      setTimeout(() => { if (!document.body.contains(m.getContainer())) return; m.invalidateSize(); m.fitBounds(L.latLngBounds(pts).pad(S.region === "jeju" ? 0.12 : 0.35), { animate: false }); }, 80);
+      m.attributionControl.addAttribution("Coastline: Natural Earth");
+      here.forEach(x => { const pr = priority(x), hc = pr === "P0" || pr === "P1";
+        L.circleMarker([x.lat, x.lng], { radius: hc ? 6 : 4, color: hc ? "#FF4D4D" : "#DDEBFF", weight: hc ? 6 : 1, opacity: hc ? .35 : .9, fillColor: hc ? "#FF3B3B" : "#DDEBFF", fillOpacity: 1 }).addTo(m).bindTooltip(esc(x.name)); });
+    }
+  }
+
+  /* ---------- routing ---------- */
+  const VIEWS = { home: viewHome, map: viewMap, review: viewReview, route: viewRoute, citizen: viewCitizen };
+  function render() {
+    const v = (location.hash.slice(1) || "home");
+    const view = VIEWS[v] ? v : "home";
+    $$(".nav a").forEach(a => a.setAttribute("aria-current", a.dataset.view === view ? "page" : "false"));
+    $$(".dd-menu [data-view]").forEach(a => a.setAttribute("aria-current", a.dataset.view === view ? "page" : "false"));
+    renderPipe();
+    document.body.dataset.view = view;
+    if (view === "review" && UI.map) { UI.map.remove(); UI.map = null; }
+    VIEWS[view]();
+    document.title = t({ home: "Overview", map: "Priority map", review: "Detection review", route: "Routes & tasks", citizen: "Citizen clean-ups" }[view]) + " · Ocean Bridge";
+    document.documentElement.lang = S.lang || "en";
+    $$("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
+    const setDD = (k, v, label) => { const d = $(`.dd[data-dd="${k}"]`); if (!d) return; d.querySelector(".dd-val").textContent = label; d.querySelectorAll("[data-v]").forEach(o => o.setAttribute("aria-selected", String(o.dataset.v === v))); };
+    setDD("region", S.region, t(region().name));
+    setDD("lang", S.lang || "en", ({ en: "EN", ko: "한국어", vi: "VI" })[S.lang || "en"]);
+    if (UI.fitNav) { UI.fitNav(); if (document.fonts) document.fonts.ready.then(UI.fitNav); }
+  }
+  window.addEventListener("hashchange", () => { render(); $("#view").focus({ preventScroll: true }); window.scrollTo(0, 0); });
+  // glass dropdowns (menu, region, language)
+  const closeDD = except => $$(".dd.open").forEach(d => { if (d !== except) { d.classList.remove("open"); d.querySelector(".dd-btn").setAttribute("aria-expanded", "false"); } });
+  const pick = (k, v) => {
+    if (k === "region" && D.regions[v]) { S.region = v; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; }
+    else if (k === "lang" && ["en", "ko", "vi"].includes(v)) S.lang = v; else return;
+    save(); render();
+  };
+  $$(".dd").forEach(d => {
+    const btn = d.querySelector(".dd-btn"), items = () => [...d.querySelectorAll("[data-v], a")];
+    const open = on => { closeDD(d); d.classList.toggle("open", on); btn.setAttribute("aria-expanded", String(on)); if (on) { const s = d.querySelector('[aria-selected="true"], [aria-current="page"]') || items()[0]; s && s.focus(); } };
+    btn.onclick = e => { e.stopPropagation(); open(!d.classList.contains("open")); };
+    d.querySelector(".dd-menu").addEventListener("click", e => { const o = e.target.closest("[data-v]"); if (o) pick(d.dataset.dd, o.dataset.v); open(false); btn.focus(); });
+    d.addEventListener("keydown", e => {
+      const l = items(), i = l.indexOf(document.activeElement);
+      if (e.key === "Escape") { open(false); btn.focus(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!d.classList.contains("open")) return open(true); const n = l[(i + (e.key === "ArrowDown" ? 1 : l.length - 1)) % l.length]; n && n.focus(); }
+      else if ((e.key === "Enter" || e.key === " ") && document.activeElement.dataset && document.activeElement.dataset.v) { e.preventDefault(); pick(d.dataset.dd, document.activeElement.dataset.v); open(false); btn.focus(); }
+    });
+  });
+  document.addEventListener("click", () => closeDD());
+  const fitNav = () => {
+    const top = $(".top"), nav = $(".nav"), tools = $(".tools"), brand = $(".brand"); if (!top || !nav) return;
+    top.classList.remove("compact");
+    if (getComputedStyle(nav).display === "none") return;
+    const n = nav.getBoundingClientRect(), tl = tools.getBoundingClientRect(), b = brand.getBoundingClientRect();
+    if (nav.scrollWidth > nav.clientWidth + 1 || n.right > tl.left - 12 || n.left < b.right + 12) top.classList.add("compact");
+  };
+  window.addEventListener("resize", fitNav);
+  UI.fitNav = fitNav; fitNav(); if (document.fonts) document.fonts.ready.then(fitNav);
+  { const rb = $("#resetBtn"); if (rb) rb.insertAdjacentHTML("afterbegin", ic("arrow-path")); }
+
+  $("#resetBtn").onclick = () => { const lg = S.lang; S = fresh(); S.lang = lg; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; save(); toast(t("Demo data reset.")); render(); };
+  render();
+})();
