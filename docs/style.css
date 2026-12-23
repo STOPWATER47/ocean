@@ -434,3 +434,5 @@ html:lang(ko) h1, html:lang(ko) h2 { letter-spacing: -.02em; }
 .seglist::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .3); border-radius: 3px; }
 .seglist::-webkit-scrollbar-track { background: transparent; }
 .detail .btn.primary { font-size: 13.5px; padding: 7px 16px; }
+.prio, .chip, .tag, .sample, .st, .pill-btn, .btn, .u-btn, .dd-btn { min-width: max-content; white-space: nowrap; }
+.seg { grid-template-columns: max-content minmax(0, 1fr) max-content; }

@@ -127,7 +127,7 @@
       .filter(s => UI.cls === "all" || (s.counts && s.counts[CLS.findIndex(c => c.id === UI.cls)] > 0))
       .sort((a, b) => { const pa = priority(a), pb = priority(b); return (pa ? "P0P1P2P3".indexOf(pa) : 9) - (pb ? "P0P1P2P3".indexOf(pb) : 9) || b.days - a.days; });
     $("#view").innerHTML = `
-      <div class="head"><div><h1>${t("Priority map")}</h1><p>${esc(t('Which coastal segment should we check or clean first? Priority comes from what was seen there and how long since the last collection. Segments nobody has checked yet are marked "Not observed".'))}</p></div></div>
+      <div class="head"><div><h1>${t("Priority map")}</h1><p>${esc(t('Priority comes from how much litter was seen on a segment and how long since the last collection. Segments nobody has checked yet stay "Not observed".'))}</p></div></div>
       <div class="map-wrap">
         <div class="mapbox" id="map"></div>
         <div>
@@ -165,7 +165,7 @@
     $("#detail").innerHTML = `
       <div class="row" style="justify-content:space-between"><h2>${esc(s.name)}</h2>${prioTag(p)}</div>
       <p class="meta">${s.id} · ${t(s.surface === "water" ? "Water surface" : "Shore")} · ${t("access by {a}", { a: t(s.access) })}</p>
-      <dl class="kv"><dt>${t("Status")}</dt><dd>${chip(s.status)}</dd><dt>${t("Since collection")}</dt><dd class="num">${t("{d} days", { d: s.days })}</dd><dt>${t("Objects seen")}</dt><dd class="num">${s.counts ? t("{n} (detector + review)", { n }) : t("No observation yet")}</dd></dl>
+      <dl class="kv"><dt>${t("Status")}</dt><dd>${chip(s.status)}</dd><dt>${t("Since collection")}</dt><dd class="num">${t("{d} days", { d: s.days })}</dd><dt>${t("Objects seen")}</dt><dd class="num">${s.counts ? t("{n} (detected, then reviewed)", { n }) : t("No observation yet")}</dd></dl>
       ${s.counts ? `<div class="bars">${CLS.map((c, i) => `<div class="bar"><span>${esc(t(c.short))}</span><span class="t"><i style="width:${s.counts[i] / max * 100}%;--c:${c.color}"></i></span><span class="num">${s.counts[i]}</span></div>`).join("")}</div>` : ""}
       <div class="row">${next}</div>`;
     const b = $("#detail [data-act]");
@@ -518,7 +518,7 @@
         <div class="hm-panel">
           <div class="hm-l">
             <h2>${t("Today's Analytics")}</h2>
-            <p class="hm-cap">${t("Confirmed litter on the {r} coast. Sample data.", { r: esc(t(region().name)) })}</p>
+            <p class="hm-cap">${t("Litter checked by people on the {r} coast (sample data)", { r: esc(t(region().name)) })}</p>
             <div class="hm-stats">
               <div><b class="num">${objs}</b><small>${t("objects")}</small><span>${t("Litter Confirmed")}</span></div>
               <div><b class="num">${here.length}</b><small>${t("segments")}</small><span>${t("Coast Watched")}</span></div>
