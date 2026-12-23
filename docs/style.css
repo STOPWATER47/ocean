@@ -436,3 +436,13 @@ html:lang(ko) h1, html:lang(ko) h2 { letter-spacing: -.02em; }
 .detail .btn.primary { font-size: 13.5px; padding: 7px 16px; }
 .prio, .chip, .tag, .sample, .st, .pill-btn, .btn, .u-btn, .dd-btn { min-width: max-content; white-space: nowrap; }
 .seg { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+
+p { text-wrap: pretty; }
+h1, h2, .hm-sub { text-wrap: balance; }
+
+.top.compact .nav { display: none; }
+.top.compact .dd-nav { display: block; }
+.top.compact .tools { margin-left: auto; }
+.tscroll { overflow-x: auto; max-width: 100%; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .3) transparent; }
+th { white-space: nowrap; }
+.tasks td input { min-width: 96px; }

@@ -100,10 +100,10 @@
     if (kind !== "none") {
       const tl = L.tileLayer(layer[0], layer[1]).addTo(m);
       // tiles blocked (for example in a preview): zoom out so the bundled coastline reads well
-      tl.once("tileerror", () => { if (!m._fellBack) { m._fellBack = true; const z = Math.min(m.getZoom(), S.region === "danang" ? 11 : 10); m.setZoom(z, { animate: false }); } });
+      tl.once("tileerror", () => { if (!m._fellBack && document.body.contains(m.getContainer())) { m._fellBack = true; const z = Math.min(m.getZoom(), S.region === "danang" ? 11 : 10); m.setZoom(z, { animate: false }); } });
     }
     UI.map = m;
-    if (opts && opts.fit) setTimeout(() => m.invalidateSize(), 50);
+    if (opts && opts.fit) setTimeout(() => { if (document.body.contains(m.getContainer())) m.invalidateSize(); }, 50);
     return m;
   }
   function marker(m, s, selected, label) {
@@ -240,11 +240,11 @@
           <div class="card">
             <div class="sev"><div class="ring"><svg viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="32" fill="none" stroke="var(--paper)" stroke-width="8"/><circle cx="37" cy="37" r="32" fill="none" stroke="${sevCol}" stroke-width="8" stroke-dasharray="${(sev.score / 100 * 201.06).toFixed(1)} 201.06" transform="rotate(-90 37 37)"/></svg><b class="num">${sev.score}</b></div>
               <div><b>${t("{lvl} severity", { lvl: t(sev.level.charAt(0).toUpperCase() + sev.level.slice(1)) })}</b><div class="muted" style="font-size:13.5px">${t("{n} confirmed objects, {d} days since collection. Rule-based score, recalculated as you review.", { n: sev.kept.length, d: s.days })}</div></div></div>
-            <table class="dets"><thead><tr><th>${t("Type")}</th><th>${t("Conf.")}</th><th>${t("Decision")}</th></tr></thead><tbody>
+            <div class="tscroll"><table class="dets"><thead><tr><th>${t("Type")}</th><th>${t("Conf.")}</th><th>${t("Decision")}</th></tr></thead><tbody>
               ${R.dets.map(d => `<tr class="${d.state === "keep" ? "" : "off"}" data-row="${d.id}"><td><select data-cls="${d.id}" aria-label="Type for ${d.id}">${CLS.map(c => `<option value="${esc(c.id)}" ${c.id === d.cls ? "selected" : ""}>${esc(t(c.short))}</option>`).join("")}</select></td>
                 <td class="c">${Math.round(d.conf * 100)}%</td>
                 <td><select data-state="${d.id}" aria-label="Decision for ${d.id}"><option value="keep" ${d.state === "keep" ? "selected" : ""}>${t("Confirm")}</option><option value="fp" ${d.state === "fp" ? "selected" : ""}>${t("Not litter")}</option><option value="dup" ${d.state === "dup" ? "selected" : ""}>${t("Duplicate")}</option></select></td></tr>`).join("")}
-            </tbody></table>
+            </tbody></table></div>
             <div class="row" style="margin-top:12px;justify-content:space-between"><span class="muted" style="font-size:13px">${t("{n} removed", { n: R.dets.filter(d => d.state !== "keep").length })}</span>
               <button class="btn accent" id="approve">${ic("check")}${t("Approve {n} objects", { n: sev.kept.length })}</button></div>
           </div>
@@ -336,12 +336,12 @@
           <div class="mapbox" id="rmap"></div>
           <div class="card" style="margin-top:14px">
             <h2>${t("Tasks in {r}", { r: esc(t(r.name)) })}</h2>
-            ${tasks.length ? `<table class="tasks"><thead><tr><th>${t("Task")}</th><th>${t("Stops")}</th><th>${t("Assigned to")}</th><th>${t("Status")}</th><th>${t("Measured kg")}</th><th></th></tr></thead><tbody>
+            ${tasks.length ? `<div class="tscroll"><table class="tasks"><thead><tr><th>${t("Task")}</th><th>${t("Stops")}</th><th>${t("Assigned to")}</th><th>${t("Status")}</th><th>${t("Measured kg")}</th><th></th></tr></thead><tbody>
               ${tasks.map(tk => `<tr><td><b>${tk.id}</b><br><small class="muted">${tk.km.toFixed(1)} km</small></td><td>${tk.segs.join(", ")}</td>
                 <td><input type="text" data-who="${tk.id}" value="${esc(tk.who)}" placeholder="${t("Names")}" ${tk.status === "collected" ? "disabled" : ""}></td>
                 <td class="st">${tk.status === "collected" ? chip("collected") : chip("planned")}</td>
                 <td>${tk.status === "collected" ? `<b class="num">${tk.kg}</b>` : `<input type="number" min="0" step="0.1" data-kg="${tk.id}" placeholder="${t("e.g. 12.4")}" style="width:90px">`}</td>
-                <td>${tk.status === "collected" ? "" : `<button class="btn sm primary" data-done="${tk.id}">${t("Mark collected")}</button>`}</td></tr>`).join("")}</tbody></table>`
+                <td>${tk.status === "collected" ? "" : `<button class="btn sm primary" data-done="${tk.id}">${t("Mark collected")}</button>`}</td></tr>`).join("")}</tbody></table></div>`
               : `<p class="muted">${t("No tasks yet.")}</p>`}
           </div>
         </div>
@@ -369,7 +369,7 @@
       if (order.length) {
         const line = [[r.depot.lat, r.depot.lng], ...order.map(s => [s.lat, s.lng]), [r.depot.lat, r.depot.lng]];
         L.polyline(line, { color: "#13262B", weight: 3, dashArray: "6 6" }).addTo(m);
-        m.fitBounds(line, { padding: [30, 30] });
+        m.fitBounds(line, { padding: [30, 30], animate: false });
       }
     }
   }
@@ -467,8 +467,8 @@
           </div>
         </div>
         <details class="u-card staff"${proofs.some(p => p.status === "pending") ? " open" : ""}><summary>${t("Staff: proof review ({n} waiting)", { n: proofs.filter(p => p.status === "pending").length })}</summary>
-          ${proofs.length ? `<table class="queue"><thead><tr><th>${t("Clean-up")}</th><th>${t("Bags")}</th><th>${t("Status")}</th><th></th></tr></thead><tbody>${proofs.slice().reverse().map(p => `<tr><td>${esc(segById(p.seg).name)}<br><small class="u-muted">${esc(p.at)}</small></td><td class="num">${p.bags}</td><td>${t(p.status === "pending" ? "Waiting" : p.status === "approved" ? "Approved" : "Rejected")}</td>
-            <td>${p.status === "pending" ? `<div class="row"><button class="u-btn sm" data-ok="${p.id}">${t("Approve")}</button><button class="u-btn sm ghost" data-no="${p.id}">${t("Reject")}</button></div>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="u-muted">${t("No proofs sent yet.")}</p>`}
+          ${proofs.length ? `<div class="tscroll"><table class="queue"><thead><tr><th>${t("Clean-up")}</th><th>${t("Bags")}</th><th>${t("Status")}</th><th></th></tr></thead><tbody>${proofs.slice().reverse().map(p => `<tr><td>${esc(segById(p.seg).name)}<br><small class="u-muted">${esc(p.at)}</small></td><td class="num">${p.bags}</td><td>${t(p.status === "pending" ? "Waiting" : p.status === "approved" ? "Approved" : "Rejected")}</td>
+            <td>${p.status === "pending" ? `<div class="row"><button class="u-btn sm" data-ok="${p.id}">${t("Approve")}</button><button class="u-btn sm ghost" data-no="${p.id}">${t("Reject")}</button></div>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="u-muted">${t("No proofs sent yet.")}</p>`}
         </details>
       </div>`;
     $("#myPhoto").onchange = e => readPhoto(e.target.files[0], v => { UI.myPhoto = v; viewCitizen(); });
@@ -589,11 +589,11 @@
     draw(); if (window.ResizeObserver) { const ro = new ResizeObserver(draw); ro.observe($("#hmChart")); UI.homeRO && UI.homeRO.disconnect(); UI.homeRO = ro; }
     const m = makeMap($("#hmap"), { tiles: "none" });
     if (m) {
-      m.zoomControl.remove(); m.attributionControl.setPrefix(false); m.setZoom(region().zoom - 1);
+      m.zoomControl.remove(); m.attributionControl.setPrefix(false); m.setZoom(region().zoom - 1, { animate: false });
       const land = (window.OCEAN_LAND || {})[S.region] || [];
       const pts = here.map(x => [x.lat, x.lng]);
       if (land.length) L.polygon(land.map(r => [r.map(([lng, lat]) => [lat, lng])]), { stroke: false, fillColor: "#F4F8FF", fillOpacity: .95, interactive: false, fillRule: "nonzero", noClip: true, smoothFactor: 0 }).addTo(m);
-      setTimeout(() => { m.invalidateSize(); m.fitBounds(L.latLngBounds(pts).pad(S.region === "jeju" ? 0.12 : 0.35), { animate: false }); }, 80);
+      setTimeout(() => { if (!document.body.contains(m.getContainer())) return; m.invalidateSize(); m.fitBounds(L.latLngBounds(pts).pad(S.region === "jeju" ? 0.12 : 0.35), { animate: false }); }, 80);
       m.attributionControl.addAttribution("Coastline: Natural Earth");
       here.forEach(x => { const pr = priority(x), hc = pr === "P0" || pr === "P1";
         L.circleMarker([x.lat, x.lng], { radius: hc ? 6 : 4, color: hc ? "#FF4D4D" : "#DDEBFF", weight: hc ? 6 : 1, opacity: hc ? .35 : .9, fillColor: hc ? "#FF3B3B" : "#DDEBFF", fillOpacity: 1 }).addTo(m).bindTooltip(esc(x.name)); });
@@ -617,6 +617,7 @@
     const setDD = (k, v, label) => { const d = $(`.dd[data-dd="${k}"]`); if (!d) return; d.querySelector(".dd-val").textContent = label; d.querySelectorAll("[data-v]").forEach(o => o.setAttribute("aria-selected", String(o.dataset.v === v))); };
     setDD("region", S.region, t(region().name));
     setDD("lang", S.lang || "en", ({ en: "EN", ko: "한국어", vi: "VI" })[S.lang || "en"]);
+    if (UI.fitNav) { UI.fitNav(); if (document.fonts) document.fonts.ready.then(UI.fitNav); }
   }
   window.addEventListener("hashchange", () => { render(); $("#view").focus({ preventScroll: true }); window.scrollTo(0, 0); });
   // glass dropdowns (menu, region, language)
@@ -639,6 +640,15 @@
     });
   });
   document.addEventListener("click", () => closeDD());
+  const fitNav = () => {
+    const top = $(".top"), nav = $(".nav"), tools = $(".tools"), brand = $(".brand"); if (!top || !nav) return;
+    top.classList.remove("compact");
+    if (getComputedStyle(nav).display === "none") return;
+    const n = nav.getBoundingClientRect(), tl = tools.getBoundingClientRect(), b = brand.getBoundingClientRect();
+    if (nav.scrollWidth > nav.clientWidth + 1 || n.right > tl.left - 12 || n.left < b.right + 12) top.classList.add("compact");
+  };
+  window.addEventListener("resize", fitNav);
+  UI.fitNav = fitNav; fitNav(); if (document.fonts) document.fonts.ready.then(fitNav);
   { const rb = $("#resetBtn"); if (rb) rb.insertAdjacentHTML("afterbegin", ic("arrow-path")); }
 
   $("#resetBtn").onclick = () => { const lg = S.lang; S = fresh(); S.lang = lg; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; save(); toast(t("Demo data reset.")); render(); };
