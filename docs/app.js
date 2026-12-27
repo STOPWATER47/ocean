@@ -520,7 +520,7 @@
             </div>
             <div class="row" style="margin-top:12px;align-items:flex-end"><label class="f u-f">${t("Bags filled")}<input type="number" id="pBags" min="1" value="2" style="width:90px"></label>
               <button class="u-btn" id="pSend" ${UI.proof.before && UI.proof.after ? "" : "disabled"}>${ic("paper-airplane")}${t("Send for review")}</button></div>
-            <p class="u-muted" style="font-size:13px;margin:8px 0 0">${t("Photos stay in this browser for the demo.")}</p>
+            <p class="u-muted" style="font-size:13px;margin:8px 0 0">${t("Photos are saved in this browser only.")}</p>
           </div>
           <div class="u-card">
             <h2>${t("Leaderboard")}</h2>

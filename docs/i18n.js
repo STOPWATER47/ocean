@@ -198,7 +198,7 @@ window.OCEAN_I18N = {
   "tap to choose": { ko: "눌러서 고르기", vi: "chạm để chọn" },
   "Bags filled": { ko: "채운 봉투 수", vi: "Số túi đã đầy" },
   "Send for review": { ko: "검토 요청", vi: "Gửi để duyệt" },
-  "Photos stay in this browser for the demo.": { ko: "데모라서 사진은 이 브라우저에만 남아요.", vi: "Trong bản demo, ảnh chỉ lưu trong trình duyệt này." },
+  "Photos are saved in this browser only.": { ko: "사진은 이 브라우저에만 저장돼요.", vi: "Ảnh chỉ được lưu trong trình duyệt này." },
   "Leaderboard": { ko: "순위표", vi: "Bảng xếp hạng" },
   "10 points per approved proof. Rewards such as local vouchers are a service idea; funding and partners are not set.": { ko: "승인된 인증 1건당 10포인트예요. 지역 상품권 같은 보상은 서비스 아이디어이고, 예산과 협력처는 아직 정해지지 않았어요.", vi: "Mỗi ảnh minh chứng được duyệt được 10 điểm. Phần thưởng như phiếu mua hàng địa phương chỉ là ý tưởng; kinh phí và đối tác chưa có." },
   "Staff: proof review ({n} waiting)": { ko: "운영자: 인증 검토 ({n}건 대기)", vi: "Nhân viên: duyệt ảnh minh chứng ({n} đang chờ)" },
