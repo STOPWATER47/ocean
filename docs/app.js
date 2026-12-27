@@ -58,8 +58,9 @@
 
   const region = () => D.regions[S.region];
   const pname = s => (S.lang && S.lang !== "en" && PLACES[s.id] && PLACES[s.id][S.lang]) || s.name;
-  const segs = () => region().segments.map(s => Object.assign({}, s, S.seg[s.id], { name: pname(s) }));
-  const segById = id => { for (const r of Object.values(D.regions)) { const s = r.segments.find(x => x.id === id); if (s) return Object.assign({}, s, S.seg[id], { name: pname(s) }); } return null; };
+  const fixAcc = s => { s.access = s.surface === "water" ? "boat" : (s.access === "foot" ? "foot" : "road"); return s; };
+  const segs = () => region().segments.map(s => fixAcc(Object.assign({}, s, S.seg[s.id], { name: pname(s) })));
+  const segById = id => { for (const r of Object.values(D.regions)) { const s = r.segments.find(x => x.id === id); if (s) return fixAcc(Object.assign({}, s, S.seg[id], { name: pname(s) })); } return null; };
   const total = c => (c || []).reduce((a, b) => a + b, 0);
   function priority(s) {
     if (!s.counts || s.status === "unobserved" || s.status === "collected") return null;
@@ -368,7 +369,7 @@
         <div class="card">
           <h2>${t("Verified segments")}</h2>
           <div class="pick">${ready.map(s => `<div class="pk"><label><input type="checkbox" data-pick="${s.id}" ${UI.routePick.ids.includes(s.id) ? "checked" : ""}><span>${esc(s.name)}<br><small>${s.id} · ${t("{n} objects", { n: total(s.counts) })}</small></span>${prioTag(priority(s))}</label>
-            <div class="acc" role="radiogroup" aria-label="${t("How to get there")}: ${esc(s.name)}">${ACC.map(a => `<button type="button" role="radio" aria-checked="${s.access === a}" data-acc="${s.id}" data-v2="${a}">${t(a)}</button>`).join("")}</div></div>`).join("") || `<p class="muted">${t("No verified segments yet. Approve some in Detection review.")}</p>`}</div>
+            ${s.surface === "water" ? `<span class="acc-fixed">${t("boat")}</span>` : `<div class="acc" role="radiogroup" aria-label="${t("How to get there")}: ${esc(s.name)}">${["road", "foot"].map(a => `<button type="button" role="radio" aria-checked="${s.access === a}" data-acc="${s.id}" data-v2="${a}">${t(a)}</button>`).join("")}</div>`}</div>`).join("") || `<p class="muted">${t("No verified segments yet. Approve some in Detection review.")}</p>`}</div>
           <div class="stats"><div class="stat"><small>${t("Distance")}</small><b id="rKm">${est.toFixed(1)}</b> km<em id="rSaved">${base - est > 0.05 ? `<br>${t("{n} km shorter", { n: (base - est).toFixed(1) })}` : ""}</em></div>
             <div class="stat"><small>${t("Time")}</small><b id="rTime">${fmtT(est / KMH * 60 + work)}</b></div>
             <div class="stat"><small>${t("Vehicle CO₂")}</small><b id="rCo2">${(est * CO2_PER_KM).toFixed(1)}</b> kg</div></div>
@@ -395,7 +396,7 @@
       </div>`;
     let roadKm = null;
     $$("[data-pick]").forEach(c => c.onchange = () => { const ids = UI.routePick.ids; c.checked ? ids.push(c.dataset.pick) : ids.splice(ids.indexOf(c.dataset.pick), 1); viewRoute(); });
-    $$("[data-acc]").forEach(b => b.onclick = () => { const v = b.dataset.v2; if (!ACC.includes(v) || !S.seg[b.dataset.acc] || b.getAttribute("aria-checked") === "true") return; S.seg[b.dataset.acc].access = v; save(); viewRoute(); });
+    $$("[data-acc]").forEach(b => b.onclick = () => { const v = b.dataset.v2; if (!["road", "foot"].includes(v) || !S.seg[b.dataset.acc] || b.getAttribute("aria-checked") === "true") return; S.seg[b.dataset.acc].access = v; save(); viewRoute(); });
     const btn = $("#mkTask"); if (btn) btn.onclick = () => {
       const id = "T-" + String(S.taskNo++).padStart(3, "0");
       S.tasks.push({ id, region: S.region, segs: order.concat(boat).map(s => s.id), km: roadKm ?? est, who: "", status: "planned", kg: null });
