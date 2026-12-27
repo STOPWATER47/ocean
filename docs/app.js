@@ -49,10 +49,10 @@
     }));
     const events = {};
     Object.values(D.events).flat().forEach(e => events[e.id] = { joined: e.joined, me: false });
-    return { region: "jeju", seg, tasks: [], proofs: [], events, api: "http://127.0.0.1:8000", taskNo: 1 };
+    return { region: "jeju", seg, tasks: [], proofs: [], events, api: "https://ocean-d5u2.onrender.com", taskNo: 1 };
   }
   let S = fresh();
-  try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.seg) S = Object.assign(fresh(), saved); } catch (e) { /* storage blocked: keep memory only */ }
+  try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.seg) { S = Object.assign(fresh(), saved); if (S.api === "http://127.0.0.1:8000") S.api = "https://ocean-d5u2.onrender.com"; } } catch (e) { /* storage blocked: keep memory only */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } };
   const UI = { selected: null, filter: "all", cls: "all", review: null, routePick: null, map: null, proof: { before: null, after: null } };
 
@@ -170,87 +170,119 @@
       <div class="row">${next}</div>`;
     const b = $("#detail [data-act]");
     if (b) b.onclick = () => {
-      if (b.dataset.act === "survey") { S.seg[s.id].status = "candidate"; if (!S.seg[s.id].counts) S.seg[s.id].counts = [2, 1, 0, 1, 1]; save(); toast(t("Drone survey requested for {id}. Sample result added as a candidate.", { id: s.id })); render(); }
+      if (b.dataset.act === "survey") { S.seg[s.id].status = "candidate"; if (!S.seg[s.id].counts) S.seg[s.id].counts = [2, 1, 0, 1, 1]; save(); toast(t("Drone survey requested for {id}. Marked as a candidate.", { id: s.id })); render(); }
       else if (b.dataset.act === "review") { UI.review = null; UI.reviewSeg = s.id; location.hash = "#review"; }
       else { UI.routePick = null; location.hash = "#route"; }
     };
   }
 
   /* ---------- 2. detection review ---------- */
-  function scene(surface, dets) {
-    const W = 1000, H = 640;
-    const bg = surface === "water"
-      ? `<defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E7D8F"/><stop offset="1" stop-color="#174C5A"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#w)"/>
-         ${Array.from({ length: 26 }, (_, i) => `<path d="M${(i * 97) % 1000} ${40 + (i * 53) % 600} q20 -8 40 0 t40 0" stroke="#7FBCC8" stroke-opacity=".35" stroke-width="3" fill="none"/>`).join("")}`
-      : `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C7487"/><stop offset=".33" stop-color="#4E9AA6"/><stop offset=".36" stop-color="#E9F1EE"/><stop offset=".42" stop-color="#D8C9A6"/><stop offset="1" stop-color="#C9B68E"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#s)"/>
-         <path d="M0 215 Q150 200 300 222 T620 214 T1000 226 L1000 250 Q800 240 600 248 T200 246 T0 240Z" fill="#F4F8F6" opacity=".8"/>
-         <ellipse cx="910" cy="330" rx="70" ry="38" fill="#4B4F52"/><ellipse cx="80" cy="560" rx="60" ry="30" fill="#55595B"/>
-         ${Array.from({ length: 60 }, (_, i) => `<circle cx="${(i * 173) % 1000}" cy="${270 + (i * 89) % 360}" r="${1 + i % 3}" fill="#B5A27C" opacity=".6"/>`).join("")}`;
-    const obj = d => {
-      const [x1, y1, x2, y2] = d.box, w = x2 - x1, h = y2 - y1, cx = x1 + w / 2, cy = y1 + h / 2;
-      if (d.fp === "white rock") return `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2 - 4}" ry="${h / 2 - 4}" fill="#E8E6E0"/>`;
-      if (d.fp === "sun glare") return `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2}" ry="${h / 2 - 3}" fill="#FFFFFF" opacity=".75"/>`;
-      switch (d.cls) {
-        case "Polystyrene/Styrofoam": return `<rect x="${x1 + 4}" y="${y1 + 4}" width="${w - 8}" height="${h - 8}" rx="6" fill="#F6F6F1" stroke="#D6D3C8" stroke-width="2"/>`;
-        case "PET bottle": return `<rect x="${x1 + 3}" y="${y1 + 5}" width="${w - 6}" height="${h - 10}" rx="${(h - 10) / 2}" fill="#9CC7E8" opacity=".9"/><rect x="${x2 - 8}" y="${cy - 4}" width="6" height="8" fill="#2B6CB0"/>`;
-        case "Net": return `<g stroke="#2F6B3A" stroke-width="2.5" fill="none">${Array.from({ length: 7 }, (_, i) => `<path d="M${x1 + 6} ${y1 + 8 + i * (h - 16) / 6} Q${cx} ${y1 + (i % 2 ? 0 : h)} ${x2 - 6} ${y1 + 8 + ((i + 3) % 7) * (h - 16) / 6}"/>`).join("")}</g>`;
-        case "Buoy": return `<circle cx="${cx}" cy="${cy}" r="${Math.min(w, h) / 2 - 4}" fill="#E4572E"/><circle cx="${cx - 6}" cy="${cy - 6}" r="5" fill="#fff" opacity=".5"/>`;
-        default: return `<path d="M${x1 + 6} ${y2 - 6} L${x1 + 14} ${y1 + 8} L${x2 - 10} ${y1 + 14} L${x2 - 6} ${y2 - 10}Z" fill="#6E6A63"/>`;
-      }
-    };
-    return `<svg class="scene" viewBox="0 0 ${W} ${H}" role="img" aria-label="Illustrated ${surface} scene with litter">${bg}${dets.filter(d => !d.dup).map(obj).join("")}</svg>`;
-  }
   function severityOf(dets, days) {
     const kept = dets.filter(d => d.state === "keep");
     const score = Math.min(100, Math.round(kept.reduce((a, d) => a + (CLS_BY[d.cls] || CLS_BY.Other).hazard * 1.6, 0) + days * 1.2));
     const level = score >= 75 ? "critical" : score >= 50 ? "high" : score >= 25 ? "medium" : "low";
     return { score, level, kept };
   }
-  function newReview(segId) {
-    const s = segById(segId), sm = D.samples[s.surface === "water" ? "water" : "shore"];
-    return { seg: segId, surface: sm.surface, title: sm.title, image: null, size: [1000, 640], source: "sample",
-      dets: sm.detections.map((d, i) => ({ id: "d" + (i + 1), cls: d.cls, conf: d.conf, box: d.box, fp: d.fp, dup: d.dup, state: "keep" })) };
+  const RENDER_API = "https://ocean-d5u2.onrender.com";
+  const apiNow = () => apiBase(S.api || "") || RENDER_API;
+  const clsOf = x => { const n = String(x && (x.class || x.class_name) || ""); return CLS_BY[n] ? n : "Other"; };
+  function toDets(list) {
+    return (Array.isArray(list) ? list.slice(0, 300) : []).filter(x => x && Array.isArray(x.box) && x.box.length === 4).map((x, i) => ({
+      id: "d" + (i + 1), srv: typeof x.detection_id === "string" ? x.detection_id.slice(0, 64) : null, cls: clsOf(x),
+      conf: Math.min(1, Math.max(0, num(x.confidence, 0))), box: x.box.map(v => num(v, 0)), state: "keep" }));
+  }
+  // load the image first so boxes are placed on its real pixel size
+  function imgSize(url) {
+    return new Promise(ok => { const im = new Image(); im.onload = () => ok([im.naturalWidth || 1000, im.naturalHeight || 640]); im.onerror = () => ok(null); im.src = url; });
+  }
+  const segOrFallback = id => (segs().find(s => s.id === id) ? id : UI.reviewSeg);
+  async function loadObs(id) {
+    const base = apiNow();
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return;
+    UI.revMsg = t("Loading…"); viewReview();
+    try {
+      const r = await fetch(base + "/api/observations/" + encodeURIComponent(id));
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json(), o = d.observation || {};
+      const img = base + "/uploads/" + encodeURIComponent(id) + ".jpg", sz = await imgSize(img);
+      UI.reviewSeg = segOrFallback(o.segment_id);
+      UI.review = { seg: UI.reviewSeg, obs: id, surface: o.surface_type === "water" ? "water" : "shore", image: sz ? img : null, size: sz || [1000, 640], dets: toDets(d.detections) };
+      UI.revMsg = "";
+    } catch (e) { UI.revMsg = t("Could not open this result ({e}).", { e: e.message }); }
+    viewReview();
+  }
+  async function loadList() {
+    const base = apiNow(), ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 70000);
+    UI.srv = "checking";
+    try {
+      const r = await fetch(base + "/api/observations?limit=20", { signal: ctl.signal });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      UI.obs = (Array.isArray(j) ? j : []).filter(o => o && typeof o.observation_id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(o.observation_id));
+      UI.srv = "ok";
+    } catch (e) { UI.srv = "down"; UI.obs = []; }
+    finally { clearTimeout(to); }
+    if (location.hash === "#review") {
+      const first = UI.obs.find(o => o.has_detection);
+      if (!UI.review && first) return loadObs(first.observation_id);
+      viewReview();
+    }
   }
   function viewReview() {
     const all = segs().filter(s => s.status !== "unobserved");
-    if (!UI.reviewSeg || !all.find(s => s.id === UI.reviewSeg)) UI.reviewSeg = (all.find(s => s.status === "candidate") || all[0]).id;
-    if (!UI.review || UI.review.seg !== UI.reviewSeg) UI.review = newReview(UI.reviewSeg);
-    const R = UI.review, s = segById(R.seg), sev = severityOf(R.dets, s.days);
-    const sevCol = { low: "var(--p3)", medium: "var(--p2)", high: "var(--p1)", critical: "var(--p0)" }[sev.level];
-    const [W, H] = R.size;
+    if (!UI.reviewSeg || !segs().find(s => s.id === UI.reviewSeg)) UI.reviewSeg = (all.find(s => s.status === "candidate") || all[0] || segs()[0]).id;
+    if (UI.review && UI.review.seg !== UI.reviewSeg) UI.review.seg = UI.reviewSeg;
+    if (!UI.srv) { UI.srv = "checking"; loadList(); }
+    const R = UI.review, s = segById(UI.reviewSeg), sev = R ? severityOf(R.dets, s.days) : null;
+    const sevCol = sev ? { low: "var(--p3)", medium: "var(--p2)", high: "var(--p1)", critical: "var(--p0)" }[sev.level] : "";
+    const [W, H] = R ? R.size : [1000, 640];
+    const surf = UI.revSurf || (s.surface === "water" ? "water" : "shore");
+    const srvTxt = { checking: t("Connecting to the detection server… The first connection can take about a minute."), ok: t("Detection server connected"), down: t("Detection server not reachable") }[UI.srv];
+    const fmtTime = v => { const d = new Date(v); return isNaN(d) ? "" : d.toLocaleString(LOC(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
+    const drop = `<label class="drop up" id="upDrop">${ic("arrow-up-tray")}<b>${t("Add a drone photo")}</b><span>${t("Drag it here or click to choose. JPG, PNG or WebP, up to 20 MB.")}</span><input type="file" id="apiFile" accept="image/jpeg,image/png,image/webp"></label>`;
     $("#view").innerHTML = `
       <div class="head"><div><h1>${t("Detection review")}</h1><p>${t("The detector says what it sees and where. A person checks each box: fix the type, drop false positives, merge duplicates. Only approved objects count toward the segment.")}</p></div>
-        <label class="f">${t("Segment")}<select id="rSeg">${all.map(x => `<option value="${x.id}" ${x.id === R.seg ? "selected" : ""}>${x.id} ${esc(x.name)} (${t(ST_LABEL[x.status])})</option>`).join("")}</select></label></div>
+        <label class="f">${t("Segment")}<select id="rSeg">${segs().map(x => `<option value="${x.id}" ${x.id === UI.reviewSeg ? "selected" : ""}>${x.id} ${esc(pname(x))}</option>`).join("")}</select></label></div>
+      <div class="srv card"><span class="dot ${UI.srv}"></span><span>${srvTxt}</span>
+        <label class="srv-addr"><span class="muted">${t("Server address")}</span><input type="url" id="apiBase" value="${esc(apiNow())}" spellcheck="false"></label>
+        <button class="btn" id="srvRe">${ic("arrow-path")}${t("Refresh")}</button></div>
       <div class="review">
         <div>
-          <div class="stage" id="stage">${R.image ? `<img src="${esc(R.image)}" alt="Uploaded drone image">` : scene(R.surface, R.dets)}
+          <div class="up-row">
+            <span class="muted">${t("Surface")}</span><div class="acc" role="radiogroup" aria-label="${t("Surface")}">${["shore", "water"].map(v => `<button type="button" role="radio" aria-checked="${surf === v}" data-surf="${v}">${t(v === "water" ? "Water" : "Shore")}</button>`).join("")}</div>
+            ${R ? `<label class="btn up-btn">${ic("arrow-up-tray")}${t("Upload another photo")}<input type="file" id="apiFile" accept="image/jpeg,image/png,image/webp"></label>` : ""}
+            <span class="muted" id="apiMsg">${esc(UI.revMsg || "")}</span></div>
+          ${R ? `<div class="stage" id="stage">${R.image ? `<img src="${esc(R.image)}" alt="${t("Drone photo")}">` : ""}
             <div class="boxes">${R.dets.map(d => { const c = (CLS_BY[d.cls] || CLS_BY.Other).color; const [x1, y1, x2, y2] = d.box;
               return `<button class="bx ${d.state === "keep" ? "" : "off"}" data-id="${d.id}" style="--c:${c};left:${x1 / W * 100}%;top:${y1 / H * 100}%;width:${(x2 - x1) / W * 100}%;height:${(y2 - y1) / H * 100}%" aria-label="${esc(d.cls)} ${Math.round(d.conf * 100)}%"><span>${esc(t((CLS_BY[d.cls] || CLS_BY.Other).short))} ${Math.round(d.conf * 100)}</span></button>`; }).join("")}</div>
-          </div>
-          <p class="note">${R.source === "api" ? t("Image and boxes from the team's detection server.") : `<span class="sample">${t("Sample")}</span> ${esc(t(R.title))}. ${t(R.surface === "water" ? "Two boxes are planted mistakes for practice: a sun glare marked as litter, and a low-confidence box." : "Two boxes are planted mistakes for practice: a white rock marked as litter, and a bottle boxed twice.")}`}</p>
-          <details class="api card"><summary>${t("Use the team's detection server (FastAPI + YOLO)")}</summary>
-            <div class="api-grid">
-              <label class="f">${t("Server address")}<input type="url" id="apiBase" value="${esc(S.api)}"></label>
-              <div class="row"><label class="f">${t("Surface")}<select id="apiSurf"><option value="shore">${t("Shore")}</option><option value="water">${t("Water")}</option></select></label>
-              <label class="f">${t("Drone image")}<input type="file" id="apiFile" accept="image/*"></label></div>
-              <div class="row"><button class="btn primary" id="apiRun">${ic("arrow-up-tray")}${t("Upload and detect")}</button><span class="muted" id="apiMsg"></span></div>
-            </div></details>
+          </div>` : drop}
+          ${UI.obs && UI.obs.length ? `<div class="card obs"><h3>${t("Recent analyses")}</h3><ul>${UI.obs.slice(0, 8).map(o => `<li><button type="button" data-obs="${esc(o.observation_id)}" class="${R && R.obs === o.observation_id ? "on" : ""}" ${o.has_detection ? "" : "disabled"}>
+              <b>${esc(String(o.segment_id || "").slice(0, 32))}</b><span class="muted">${esc(fmtTime(o.created_at))}</span><span class="muted">${o.has_detection ? t("Detected") : t("Not detected yet")}</span></button></li>`).join("")}</ul></div>` : ""}
         </div>
         <div>
-          <div class="card">
+          ${R ? `<div class="card">
             <div class="sev"><div class="ring"><svg viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="32" fill="none" stroke="var(--paper)" stroke-width="8"/><circle cx="37" cy="37" r="32" fill="none" stroke="${sevCol}" stroke-width="8" stroke-dasharray="${(sev.score / 100 * 201.06).toFixed(1)} 201.06" transform="rotate(-90 37 37)"/></svg><b class="num">${sev.score}</b></div>
               <div><b>${t("{lvl} severity", { lvl: t(sev.level.charAt(0).toUpperCase() + sev.level.slice(1)) })}</b><div class="muted" style="font-size:13.5px">${t("{n} confirmed objects, {d} days since collection. Rule-based score, recalculated as you review.", { n: sev.kept.length, d: s.days })}</div></div></div>
-            <div class="tscroll"><table class="dets"><thead><tr><th>${t("Type")}</th><th>${t("Conf.")}</th><th>${t("Decision")}</th></tr></thead><tbody>
+            ${R.dets.length ? `<div class="tscroll"><table class="dets"><thead><tr><th>${t("Type")}</th><th>${t("Conf.")}</th><th>${t("Decision")}</th></tr></thead><tbody>
               ${R.dets.map(d => `<tr class="${d.state === "keep" ? "" : "off"}" data-row="${d.id}"><td><select data-cls="${d.id}" aria-label="Type for ${d.id}">${CLS.map(c => `<option value="${esc(c.id)}" ${c.id === d.cls ? "selected" : ""}>${esc(t(c.short))}</option>`).join("")}</select></td>
                 <td class="c">${Math.round(d.conf * 100)}%</td>
                 <td><select data-state="${d.id}" aria-label="Decision for ${d.id}"><option value="keep" ${d.state === "keep" ? "selected" : ""}>${t("Confirm")}</option><option value="fp" ${d.state === "fp" ? "selected" : ""}>${t("Not litter")}</option><option value="dup" ${d.state === "dup" ? "selected" : ""}>${t("Duplicate")}</option></select></td></tr>`).join("")}
-            </tbody></table></div>
+            </tbody></table></div>` : `<p class="muted">${t("The detector found no litter in this photo.")}</p>`}
             <div class="row" style="margin-top:12px;justify-content:space-between"><span class="muted" style="font-size:13px">${t("{n} removed", { n: R.dets.filter(d => d.state !== "keep").length })}</span>
               <button class="btn accent" id="approve">${ic("check")}${t("Approve {n} objects", { n: sev.kept.length })}</button></div>
-          </div>
+          </div>` : `<div class="card empty-rev">${ic("viewfinder-circle")}<p>${t("Detected objects show up here with their type and confidence. Check each one, then approve.")}</p></div>`}
         </div>
       </div>`;
-    $("#rSeg").onchange = e => { UI.reviewSeg = e.target.value; UI.review = null; viewReview(); };
+    $("#rSeg").onchange = e => { UI.reviewSeg = e.target.value; UI.revSurf = null; viewReview(); };
+    $("#apiBase").onchange = e => { const b = apiBase(e.target.value.trim()); if (!b) { $("#apiMsg").textContent = t("Enter a server address that starts with http:// or https://."); return; } S.api = b; save(); UI.review = null; loadList(); viewReview(); };
+    $("#srvRe").onclick = () => { loadList(); viewReview(); };
+    $$("[data-surf]").forEach(b => b.onclick = () => { UI.revSurf = b.dataset.surf; viewReview(); });
+    $$("[data-obs]").forEach(b => b.onclick = () => loadObs(b.dataset.obs));
+    const fi = $("#apiFile"); if (fi) fi.onchange = () => runApi(fi.files[0]);
+    const dz = $("#upDrop");
+    if (dz) { dz.ondragover = e => { e.preventDefault(); dz.classList.add("over"); }; dz.ondragleave = () => dz.classList.remove("over");
+      dz.ondrop = e => { e.preventDefault(); dz.classList.remove("over"); runApi(e.dataTransfer.files[0]); }; }
+    if (!R) return;
     $$("[data-cls]").forEach(sel => sel.onchange = () => { R.dets.find(d => d.id === sel.dataset.cls).cls = sel.value; viewReview(); });
     $$("[data-state]").forEach(sel => sel.onchange = () => { R.dets.find(d => d.id === sel.dataset.state).state = sel.value; viewReview(); });
     $$(".bx").forEach(b => {
@@ -263,35 +295,27 @@
       Object.assign(S.seg[R.seg], { counts, status: S.seg[R.seg].status === "planned" ? "planned" : "verified" });
       save(); toast(t("{id} verified with {n} objects. It now shows up in Routes & tasks.", { id: R.seg, n: sev.kept.length })); render();
     };
-    $("#apiBase").onchange = e => { S.api = e.target.value.trim().replace(/\/$/, ""); save(); };
-    $("#apiSurf").value = R.surface === "water" ? "water" : "shore";
-    $("#apiRun").onclick = runApi;
   }
-  async function runApi() {
-    const f = $("#apiFile").files[0], msg = $("#apiMsg"), base = apiBase(($("#apiBase").value || "").trim());
-    if (!f) { msg.textContent = t("Choose an image first."); return; }
-    if (!base) { msg.textContent = t("Enter a server address that starts with http:// or https://."); return; }
-    if (!/^image\/(png|jpe?g|webp)$/.test(f && f.type || "") || f.size > 20 * 1024 * 1024) { msg.textContent = t("Choose a JPG, PNG or WebP image up to 20 MB."); return; }
-    S.api = base; save();
-    msg.textContent = t("Uploading…");
+  async function runApi(f) {
+    const base = apiNow(), say = m => { UI.revMsg = m; const el = $("#apiMsg"); if (el) el.textContent = m; };
+    if (!f) return;
+    if (!/^image\/(png|jpe?g|webp)$/.test(f.type || "") || f.size > 20 * 1024 * 1024) { say(t("Choose a JPG, PNG or WebP image up to 20 MB.")); return; }
+    say(t("Uploading…"));
     try {
-      const s = segById(UI.reviewSeg), fd = new FormData();
-      fd.append("file", f); fd.append("segment_id", s.id); fd.append("surface_type", $("#apiSurf").value); fd.append("days_since_collection", String(s.days));
-      const o = await (await fetch(base + "/api/observations", { method: "POST", body: fd })).json();
-      if (!o.observation_id || !/^[A-Za-z0-9_-]{1,64}$/.test(o.observation_id)) throw new Error("upload failed");
-      msg.textContent = t("Detecting…");
+      const s = segById(UI.reviewSeg), fd = new FormData(), surf = UI.revSurf || (s.surface === "water" ? "water" : "shore");
+      fd.append("file", f); fd.append("segment_id", s.id); fd.append("surface_type", surf); fd.append("days_since_collection", String(s.days));
+      const up = await fetch(base + "/api/observations", { method: "POST", body: fd });
+      const o = await up.json();
+      if (!up.ok || !o.observation_id || !/^[A-Za-z0-9_-]{1,64}$/.test(o.observation_id)) throw new Error("HTTP " + up.status);
+      say(t("Detecting…"));
       const r = await fetch(base + "/api/observations/" + encodeURIComponent(o.observation_id) + "/detect", { method: "POST" });
       const d = await r.json(); if (!r.ok) throw new Error("HTTP " + r.status);
       let img = null; try { const u = new URL(String(d.image_url || ""), base); if (/^https?:$/.test(u.protocol)) img = u.href; } catch (e) { img = null; }
-      const sz = Array.isArray(d.image_size) ? [num(d.image_size[0], 1000), num(d.image_size[1], 640)] : [1000, 640];
-      UI.review = { seg: s.id, surface: $("#apiSurf").value, title: "", source: "api",
-        image: img, size: sz,
-        dets: (Array.isArray(d.detections) ? d.detections.slice(0, 300) : []).filter(x => x && Array.isArray(x.box) && x.box.length === 4).map((x, i) => ({
-          id: "d" + (i + 1), cls: CLS_BY[x.class] ? x.class : "Other", conf: Math.min(1, Math.max(0, num(x.confidence, 0))),
-          box: x.box.map(v => num(v, 0)), state: "keep" })) };
-      viewReview(); toast(t("Detector found {n} objects.", { n: UI.review.dets.length }));
+      const sz = Array.isArray(d.image_size) ? [num(d.image_size[0], 1000), num(d.image_size[1], 640)] : (img && await imgSize(img)) || [1000, 640];
+      UI.review = { seg: s.id, obs: o.observation_id, surface: surf, image: img, size: sz, dets: toDets(d.detections) };
+      UI.revMsg = ""; loadList(); viewReview(); toast(t("Detector found {n} objects.", { n: UI.review.dets.length }));
     } catch (e) {
-      msg.textContent = t("Could not reach the server ({e}). Is FastAPI running on that address?", { e: e.message });
+      say(t("Detection failed ({e}). Check that the detection server is running.", { e: e.message }));
     }
   }
 
@@ -339,7 +363,7 @@
     const ACC = ["road", "foot", "boat"];
     const fmtT = m => `${Math.floor(m / 60)}h ${Math.round(m % 60)}m`;
     $("#view").innerHTML = `
-      <div class="head"><div><h1>${esc(t("Routes & tasks"))}</h1><p>${t("Pick verified segments, get a suggested visit order from the depot, then turn it into a task that a person approves and assigns. Weight is entered only after collection, as a measured number.")}</p></div><span class="sample">${t("Sample route model")}</span></div>
+      <div class="head"><div><h1>${esc(t("Routes & tasks"))}</h1><p>${t("Pick verified segments, get a suggested visit order from the depot, then turn it into a task that a person approves and assigns. Weight is entered only after collection, as a measured number.")}</p></div></div>
       <div class="route">
         <div class="card">
           <h2>${t("Verified segments")}</h2>
@@ -453,7 +477,7 @@
     $("#view").innerHTML = `
       <div class="u">
         <div class="u-top">
-          <div><h1>${t("Clean-ups near you")}</h1><p>${t("Pick a clean-up near you, join with one tap, and send before/after photos for points.")} <span class="sample">${t("Sample events and people")}</span></p></div>
+          <div><h1>${t("Clean-ups near you")}</h1><p>${t("Pick a clean-up near you, join with one tap, and send before/after photos for points.")}</p></div>
           <div class="row"><label class="u-me">${av("ME", true)}<span>${ic("camera")}${t(UI.myPhoto ? "Change my photo" : "Add my photo")}</span><input type="file" accept="image/*" id="myPhoto"></label></div>
         </div>
         <div class="u-stats">
@@ -555,7 +579,7 @@
         <div class="hm-panel">
           <div class="hm-l">
             <h2>${t("Today's Analytics")}</h2>
-            <p class="hm-cap">${t("Litter checked by people on the {r} coast (sample data)", { r: esc(t(region().name)) })}</p>
+            <p class="hm-cap">${t("Litter checked by people on the {r} coast", { r: esc(t(region().name)) })}</p>
             <div class="hm-stats">
               <div><b class="num">${objs}</b><small>${t("objects")}</small><span>${t("Litter Confirmed")}</span></div>
               <div><b class="num">${here.length}</b><small>${t("segments")}</small><span>${t("Coast Watched")}</span></div>
@@ -688,6 +712,6 @@
   UI.fitNav = fitNav; fitNav(); if (document.fonts) document.fonts.ready.then(fitNav);
   { const rb = $("#resetBtn"); if (rb) rb.insertAdjacentHTML("afterbegin", ic("arrow-path")); }
 
-  $("#resetBtn").onclick = () => { const lg = S.lang; S = fresh(); S.lang = lg; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; save(); toast(t("Demo data reset.")); render(); };
+  $("#resetBtn").onclick = () => { const lg = S.lang; S = fresh(); S.lang = lg; UI.selected = null; UI.review = null; UI.reviewSeg = null; UI.routePick = null; save(); toast(t("Data reset.")); render(); };
   render();
 })();
