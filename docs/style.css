@@ -494,6 +494,6 @@ th { white-space: nowrap; }
 .acc button { border: 0; background: none; color: var(--ink-2); font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: var(--r-btn); white-space: nowrap; }
 .acc button:hover { color: #fff; background: rgba(255, 255, 255, .1); }
 .acc button[aria-checked="true"] { background: #fff; color: var(--navy); }
-.pk { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 4px 0 8px; }
-.pk .acc, .pk .acc-fixed { justify-self: start; margin-left: 26px; }
+.pk { grid-template-columns: minmax(0, 1fr) max-content; gap: 10px; padding: 4px 0; }
+.pk .acc, .pk .acc-fixed { justify-self: end; }
 .acc-fixed { display: inline-block; font-size: 12px; font-weight: 600; color: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-btn); padding: 4px 11px; }

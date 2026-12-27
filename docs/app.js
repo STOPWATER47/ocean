@@ -16,7 +16,7 @@
   const ST_LABEL = Object.fromEntries(STATUSES);
   const PCOL = { P0: "var(--p0)", P1: "var(--p1)", P2: "var(--p2)", P3: "var(--p3)" };
   const SCOL = { unobserved: "var(--s-unobserved)", candidate: "var(--s-candidate)", verified: "var(--s-verified)", planned: "var(--s-planned)", collected: "var(--s-collected)" };
-  const KEY = "ocean-bridge-v2";
+  const KEY = "ocean-bridge-v3";
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const I18N = window.OCEAN_I18N || {}, PLACES = window.OCEAN_PLACES || {};
@@ -64,7 +64,7 @@
   const total = c => (c || []).reduce((a, b) => a + b, 0);
   function priority(s) {
     if (!s.counts || s.status === "unobserved" || s.status === "collected") return null;
-    const score = s.counts.reduce((a, n, i) => a + n * CLS[i].hazard, 0) + s.days * 1.5;
+    const score = s.counts.reduce((a, n, i) => a + n * CLS[i].hazard, 0) / 20 + s.days * 1.5; // counts are per segment survey, scaled to one priority unit per 20 hazard points
     return score >= 75 ? "P0" : score >= 50 ? "P1" : score >= 30 ? "P2" : "P3";
   }
   function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600); }
@@ -171,7 +171,7 @@
       <div class="row">${next}</div>`;
     const b = $("#detail [data-act]");
     if (b) b.onclick = () => {
-      if (b.dataset.act === "survey") { S.seg[s.id].status = "candidate"; if (!S.seg[s.id].counts) S.seg[s.id].counts = [2, 1, 0, 1, 1]; save(); toast(t("Drone survey requested for {id}. Marked as a candidate.", { id: s.id })); render(); }
+      if (b.dataset.act === "survey") { S.seg[s.id].status = "candidate"; if (!S.seg[s.id].counts) S.seg[s.id].counts = [38, 21, 4, 12, 9]; save(); toast(t("Drone survey requested for {id}. Marked as a candidate.", { id: s.id })); render(); }
       else if (b.dataset.act === "review") { UI.review = null; UI.reviewSeg = s.id; location.hash = "#review"; }
       else { UI.routePick = null; location.hash = "#route"; }
     };
@@ -368,7 +368,7 @@
       <div class="route">
         <div class="card">
           <h2>${t("Verified segments")}</h2>
-          <div class="pick">${ready.map(s => `<div class="pk"><label><input type="checkbox" data-pick="${s.id}" ${UI.routePick.ids.includes(s.id) ? "checked" : ""}><span>${esc(s.name)}<br><small>${s.id} · ${t("{n} objects", { n: total(s.counts) })}</small></span>${prioTag(priority(s))}</label>
+          <div class="pick">${ready.map(s => `<div class="pk"><label><input type="checkbox" data-pick="${s.id}" ${UI.routePick.ids.includes(s.id) ? "checked" : ""}><span>${esc(s.name)}<br><small>${s.id} · ${t("{n} objects", { n: total(s.counts) })}</small></span></label>
             ${s.surface === "water" ? `<span class="acc-fixed">${t("boat")}</span>` : `<div class="acc" role="radiogroup" aria-label="${t("How to get there")}: ${esc(s.name)}">${["road", "foot"].map(a => `<button type="button" role="radio" aria-checked="${s.access === a}" data-acc="${s.id}" data-v2="${a}">${t(a)}</button>`).join("")}</div>`}</div>`).join("") || `<p class="muted">${t("No verified segments yet. Approve some in Detection review.")}</p>`}</div>
           <div class="stats"><div class="stat"><small>${t("Distance")}</small><b id="rKm">${est.toFixed(1)}</b> km<em id="rSaved">${base - est > 0.05 ? `<br>${t("{n} km shorter", { n: (base - est).toFixed(1) })}` : ""}</em></div>
             <div class="stat"><small>${t("Time")}</small><b id="rTime">${fmtT(est / KMH * 60 + work)}</b></div>

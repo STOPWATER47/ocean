@@ -151,7 +151,7 @@ window.OCEAN_I18N = {
   "{n} km shorter": { ko: "{n} km 단축", vi: "Ngắn hơn {n} km" },
   "Time": { ko: "시간", vi: "Thời gian" },
   "Vehicle CO₂": { ko: "차량 CO₂", vi: "CO₂ của xe" },
-  "Collection depot (sample)": { ko: "수거 거점 (예시)", vi: "Điểm tập kết (mẫu)" },
+  "Collection depot": { ko: "수거 거점", vi: "Điểm tập kết" },
   "Estimate: straight-line distance × {r} for roads, {k} km/h, {m} min per stop, {c} kg CO₂ per km. \"Shorter\" compares with visiting in ID order.": { ko: "추정치: 직선거리 × {r}(도로 보정), 시속 {k} km, 구간당 {m}분, km당 CO₂ {c} kg. \"단축\"은 ID 순서대로 돌 때와 비교한 값이에요.", vi: "Ước tính: khoảng cách đường thẳng × {r} cho đường bộ, {k} km/h, {m} phút mỗi điểm, {c} kg CO₂ mỗi km. \"Ngắn hơn\" là so với đi theo thứ tự mã." },
   "Create task for {n} stops": { ko: "{n}곳 작업 만들기", vi: "Tạo nhiệm vụ cho {n} điểm" },
   "Tasks in {r}": { ko: "{r} 작업", vi: "Nhiệm vụ ở {r}" },

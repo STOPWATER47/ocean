@@ -14,36 +14,36 @@ window.OCEAN_DATA = (function () {
   const regions = {
     jeju: {
       id: "jeju", name: "Jeju", center: [33.38, 126.55], zoom: 10,
-      depot: { name: "Collection depot (sample)", lat: 33.499, lng: 126.531 },
+      depot: { name: "Collection depot", lat: 33.499, lng: 126.531 },
       segments: [
-        R("JJ-01", "Hyeopjae Beach", 33.394, 126.239, "shore", "verified", 9, [6, 4, 1, 2, 1]),
-        R("JJ-02", "Gwakji Beach", 33.451, 126.305, "shore", "candidate", 6, [3, 2, 0, 1, 2]),
-        R("JJ-03", "Iho Taewoo Beach", 33.498, 126.452, "shore", "collected", 1, [2, 1, 0, 0, 1]),
+        R("JJ-01", "Hyeopjae Beach", 33.394, 126.239, "shore", "verified", 9, [132, 92, 27, 52, 27]),
+        R("JJ-02", "Gwakji Beach", 33.451, 126.305, "shore", "candidate", 6, [56, 35, 0, 23, 35]),
+        R("JJ-03", "Iho Taewoo Beach", 33.498, 126.452, "shore", "collected", 1, [20, 12, 0, 0, 12]),
         R("JJ-04", "Samyang Beach", 33.525, 126.586, "shore", "unobserved", 14),
-        R("JJ-05", "Hamdeok Beach", 33.543, 126.669, "shore", "verified", 11, [8, 5, 2, 3, 2]),
-        R("JJ-06", "Woljeong-ri coast", 33.556, 126.796, "shore", "candidate", 7, [4, 3, 0, 1, 1]),
-        R("JJ-07", "Gwangchigi coast", 33.452, 126.928, "shore", "verified", 13, [5, 9, 3, 4, 2], "foot"),
-        R("JJ-08", "Pyoseon Beach", 33.326, 126.836, "shore", "planned", 10, [4, 6, 1, 2, 1]),
+        R("JJ-05", "Hamdeok Beach", 33.543, 126.669, "shore", "verified", 11, [209, 136, 50, 79, 50]),
+        R("JJ-06", "Woljeong-ri coast", 33.556, 126.796, "shore", "candidate", 7, [130, 95, 0, 42, 42]),
+        R("JJ-07", "Gwangchigi coast", 33.452, 126.928, "shore", "verified", 13, [102, 173, 57, 80, 44], "foot"),
+        R("JJ-08", "Pyoseon Beach", 33.326, 126.836, "shore", "planned", 10, [59, 87, 14, 31, 14]),
         R("JJ-09", "Jungmun Saekdal", 33.245, 126.412, "shore", "unobserved", 18),
-        R("JJ-10", "Hwangwuchi coast", 33.237, 126.327, "shore", "verified", 16, [3, 7, 4, 5, 3], "foot"),
-        R("JJ-11", "Chagwido / Gosan waters", 33.302, 126.163, "water", "candidate", 12, [2, 5, 2, 3, 1], "boat"),
+        R("JJ-10", "Hwangwuchi coast", 33.237, 126.327, "shore", "verified", 16, [40, 84, 50, 65, 40], "foot"),
+        R("JJ-11", "Chagwido / Gosan waters", 33.302, 126.163, "water", "candidate", 12, [59, 135, 59, 89, 30], "boat"),
         R("JJ-12", "Udo Hagosudong", 33.509, 126.953, "shore", "unobserved", 21)
       ]
     },
     danang: {
       id: "danang", name: "Da Nang", center: [16.07, 108.215], zoom: 12,
-      depot: { name: "Collection depot (sample)", lat: 16.060, lng: 108.205 },
+      depot: { name: "Collection depot", lat: 16.060, lng: 108.205 },
       segments: [
-        R("DN-01", "Nam O Beach", 16.118, 108.128, "shore", "verified", 12, [9, 4, 1, 1, 4]),
-        R("DN-02", "Xuan Thieu Beach", 16.095, 108.145, "shore", "candidate", 8, [5, 2, 0, 1, 3]),
-        R("DN-03", "Thanh Binh Beach", 16.077, 108.207, "shore", "verified", 10, [11, 3, 1, 0, 5]),
-        R("DN-04", "Tho Quang fishing port", 16.090, 108.245, "water", "verified", 15, [6, 8, 4, 5, 3], "boat"),
-        R("DN-05", "Man Thai Beach", 16.083, 108.249, "shore", "planned", 9, [4, 5, 2, 3, 2]),
+        R("DN-01", "Nam O Beach", 16.118, 108.128, "shore", "verified", 12, [193, 92, 29, 29, 92]),
+        R("DN-02", "Xuan Thieu Beach", 16.095, 108.145, "shore", "candidate", 8, [82, 39, 0, 20, 51]),
+        R("DN-03", "Thanh Binh Beach", 16.077, 108.207, "shore", "verified", 10, [308, 84, 35, 0, 147]),
+        R("DN-04", "Tho Quang fishing port", 16.090, 108.245, "water", "verified", 15, [79, 106, 53, 69, 43], "boat"),
+        R("DN-05", "Man Thai Beach", 16.083, 108.249, "shore", "planned", 9, [107, 122, 52, 79, 52]),
         R("DN-06", "Bai But, Son Tra", 16.104, 108.287, "shore", "unobserved", 20, null, "foot"),
-        R("DN-07", "My Khe Beach", 16.061, 108.247, "shore", "collected", 1, [2, 1, 0, 0, 1]),
-        R("DN-08", "Bac My An Beach", 16.045, 108.251, "shore", "candidate", 6, [3, 2, 0, 0, 2]),
+        R("DN-07", "My Khe Beach", 16.061, 108.247, "shore", "collected", 1, [38, 26, 0, 0, 26]),
+        R("DN-08", "Bac My An Beach", 16.045, 108.251, "shore", "candidate", 6, [92, 60, 0, 0, 60]),
         R("DN-09", "Non Nuoc Beach", 16.000, 108.267, "shore", "unobserved", 17),
-        R("DN-10", "Han River mouth", 16.087, 108.225, "water", "candidate", 11, [7, 4, 1, 2, 3], "boat")
+        R("DN-10", "Han River mouth", 16.087, 108.225, "water", "candidate", 11, [77, 45, 12, 27, 36], "boat")
       ]
     }
   };
