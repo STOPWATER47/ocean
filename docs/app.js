@@ -240,7 +240,7 @@
     const surf = UI.revSurf || (s.surface === "water" ? "water" : "shore");
     const srvTxt = { checking: t("Connecting to the detection server… The first connection can take about a minute."), ok: t("Detection server connected"), down: t("Detection server not reachable") }[UI.srv];
     const fmtTime = v => { const d = new Date(v); return isNaN(d) ? "" : d.toLocaleString(LOC(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
-    const drop = `<label class="drop up" id="upDrop">${ic("arrow-up-tray")}<b>${t("Add a drone photo")}</b><span>${t("Drag it here or click to choose. JPG, PNG or WebP, up to 20 MB.")}</span><input type="file" id="apiFile" accept="image/jpeg,image/png,image/webp"></label>`;
+    const drop = `<label class="drop up" id="upDrop">${ic("arrow-up-tray")}<b>${t("Add a drone photo")}</b><span>${t("Drag it here or click to choose.")}<br>${t("JPG, PNG or WebP, up to 20 MB.")}</span><input type="file" id="apiFile" accept="image/jpeg,image/png,image/webp"></label>`;
     $("#view").innerHTML = `
       <div class="head"><div><h1>${t("Detection review")}</h1><p>${t("The detector says what it sees and where. A person checks each box: fix the type, drop false positives, merge duplicates. Only approved objects count toward the segment.")}</p></div>
         <label class="f">${t("Segment")}<select id="rSeg">${segs().map(x => `<option value="${x.id}" ${x.id === UI.reviewSeg ? "selected" : ""}>${x.id} ${esc(pname(x))}</option>`).join("")}</select></label></div>
@@ -664,6 +664,16 @@
 
   /* ---------- routing ---------- */
   const VIEWS = { home: viewHome, map: viewMap, review: viewReview, route: viewRoute, citizen: viewCitizen };
+  // start each sentence of a multi-sentence paragraph on its own line, so lines break at the full stop
+  function sentenceBreaks(root) {
+    root.querySelectorAll("p").forEach(el => {
+      if (el.children.length || el.closest(".leaflet-container")) return;
+      const parts = el.textContent.trim().split(/(?<=[.!?])\s+(?=\S)/);
+      if (parts.length < 2) return;
+      el.innerHTML = parts.map(x => `<span class="sent">${esc(x)}</span>`).join(" ");
+    });
+  }
+  new MutationObserver(() => sentenceBreaks($("#view"))).observe($("#view"), { childList: true, subtree: true, characterData: true });
   function render() {
     const v = (location.hash.slice(1) || "home");
     const view = VIEWS[v] ? v : "home";
