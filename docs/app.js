@@ -110,7 +110,7 @@
     const p = priority(s);
     const color = s.status === "unobserved" ? "#fff" : s.status === "collected" ? "var(--s-collected)" : p ? PCOL[p] : SCOL[s.status];
     const html = label != null
-      ? `<div class="mk" style="--c:var(--ink);width:24px;height:24px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700">${label}</div>`
+      ? `<div class="mk num">${label}</div>`
       : `<div class="mk ${s.status === "unobserved" ? "unobserved" : ""} ${selected ? "sel" : ""}" style="--c:${color}"></div>`;
     const size = label != null ? 24 : 18;
     return L.marker([s.lat, s.lng], { icon: L.divIcon({ className: "", html, iconSize: [size, size], iconAnchor: [size / 2, size / 2] }), title: s.id + " " + s.name, keyboard: true }).addTo(m);
@@ -311,29 +311,52 @@
       } }
     return out;
   }
+  const FOOT_MIN = 15; // extra minutes to walk in and carry bags out at a foot-access segment
+  // real road route from the free OpenStreetMap router (FOSSGIS OSRM); falls back to the estimate
+  async function roadRoute(points) {
+    const key = points.map(p => p.lng.toFixed(4) + "," + p.lat.toFixed(4)).join(";");
+    UI.roadCache = UI.roadCache || {};
+    if (UI.roadCache[key]) return UI.roadCache[key];
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const res = await fetch("https://routing.openstreetmap.de/routed-car/route/v1/driving/" + key + "?overview=full&geometries=geojson", { signal: ctl.signal });
+      const j = await res.json();
+      if (j.code !== "Ok" || !j.routes || !j.routes[0]) throw new Error("no route");
+      const rt = j.routes[0], line = (rt.geometry.coordinates || []).filter(c => Array.isArray(c) && isFinite(c[0]) && isFinite(c[1])).map(c => [c[1], c[0]]);
+      return (UI.roadCache[key] = { km: num(rt.distance, 0) / 1000, min: num(rt.duration, 0) / 60, line });
+    } finally { clearTimeout(to); }
+  }
   function viewRoute() {
     const r = region(), all = segs();
     const ready = all.filter(s => s.status === "verified");
     if (!UI.routePick || UI.routePick.region !== S.region) UI.routePick = { region: S.region, ids: ready.map(s => s.id) };
     const pick = ready.filter(s => UI.routePick.ids.includes(s.id));
-    const order = solve(r.depot, pick), km = tourLen(r.depot, order), base = tourLen(r.depot, pick);
-    const mins = km / KMH * 60 + order.length * STOP_MIN, saved = base - km;
+    const boat = pick.filter(s => s.access === "boat"), drive = pick.filter(s => s.access !== "boat");
+    const order = solve(r.depot, drive), est = tourLen(r.depot, order), base = tourLen(r.depot, drive);
+    const foot = order.filter(s => s.access === "foot").length;
+    const work = order.length * STOP_MIN + foot * FOOT_MIN;
     const tasks = S.tasks.filter(t => t.region === S.region);
+    const ACC = ["road", "foot", "boat"];
+    const fmtT = m => `${Math.floor(m / 60)}h ${Math.round(m % 60)}m`;
     $("#view").innerHTML = `
       <div class="head"><div><h1>${esc(t("Routes & tasks"))}</h1><p>${t("Pick verified segments, get a suggested visit order from the depot, then turn it into a task that a person approves and assigns. Weight is entered only after collection, as a measured number.")}</p></div><span class="sample">${t("Sample route model")}</span></div>
       <div class="route">
         <div class="card">
           <h2>${t("Verified segments")}</h2>
-          <div class="pick">${ready.map(s => `<label><input type="checkbox" data-pick="${s.id}" ${UI.routePick.ids.includes(s.id) ? "checked" : ""}><span>${esc(s.name)}<br><small>${s.id} · ${t("{n} objects", { n: total(s.counts) })} · ${t(s.access)}</small></span>${prioTag(priority(s))}</label>`).join("") || `<p class="muted">${t("No verified segments yet. Approve some in Detection review.")}</p>`}</div>
-          <div class="stats"><div class="stat"><small>${t("Distance")}</small><b>${km.toFixed(1)}</b> km${saved > 0.05 ? `<br><em>${t("{n} km shorter", { n: saved.toFixed(1) })}</em>` : ""}</div>
-            <div class="stat"><small>${t("Time")}</small><b>${Math.floor(mins / 60)}h ${Math.round(mins % 60)}m</b></div>
-            <div class="stat"><small>${t("Vehicle CO₂")}</small><b>${(km * CO2_PER_KM).toFixed(1)}</b> kg</div></div>
-          <ol class="order"><li class="depot"><span>${esc(t(r.depot.name))}</span><span></span></li>${order.map(s => `<li><span>${esc(s.name)}</span><small class="muted">${s.id}</small></li>`).join("")}</ol>
-          <p class="note">${esc(t('Estimate: straight-line distance × {r} for roads, {k} km/h, {m} min per stop, {c} kg CO₂ per km. "Shorter" compares with visiting in ID order.', { r: ROAD, k: KMH, m: STOP_MIN, c: CO2_PER_KM }))}</p>
-          <div class="row" style="margin-top:12px"><button class="btn accent" id="mkTask" ${order.length ? "" : "disabled"}>${t("Create task for {n} stops", { n: order.length })}</button></div>
+          <div class="pick">${ready.map(s => `<div class="pk"><label><input type="checkbox" data-pick="${s.id}" ${UI.routePick.ids.includes(s.id) ? "checked" : ""}><span>${esc(s.name)}<br><small>${s.id} · ${t("{n} objects", { n: total(s.counts) })}</small></span>${prioTag(priority(s))}</label>
+            <label class="acc"><span class="sr">${t("How to get there")}</span><select data-acc="${s.id}">${ACC.map(a => `<option value="${a}" ${s.access === a ? "selected" : ""}>${t(a)}</option>`).join("")}</select></label></div>`).join("") || `<p class="muted">${t("No verified segments yet. Approve some in Detection review.")}</p>`}</div>
+          <div class="stats"><div class="stat"><small>${t("Distance")}</small><b id="rKm">${est.toFixed(1)}</b> km<em id="rSaved">${base - est > 0.05 ? `<br>${t("{n} km shorter", { n: (base - est).toFixed(1) })}` : ""}</em></div>
+            <div class="stat"><small>${t("Time")}</small><b id="rTime">${fmtT(est / KMH * 60 + work)}</b></div>
+            <div class="stat"><small>${t("Vehicle CO₂")}</small><b id="rCo2">${(est * CO2_PER_KM).toFixed(1)}</b> kg</div></div>
+          <p class="note" id="rSrc">${order.length ? t("Checking road route…") : ""}</p>
+          <ol class="order"><li class="depot"><span>${esc(t(r.depot.name))}</span><span></span></li>${order.map(s => `<li><span>${esc(s.name)}</span><small class="muted">${t(s.access)}</small></li>`).join("")}</ol>
+          ${boat.length ? `<div class="boatnote"><b>${t("By boat, not on the truck route")}</b><span>${boat.map(s => esc(s.name)).join(", ")}</span></div>` : ""}
+          <p class="note" id="rNote">${esc(t('Estimate: straight-line distance × {r} for roads, {k} km/h, {m} min per stop, {c} kg CO₂ per km. "Shorter" compares with visiting in ID order.', { r: ROAD, k: KMH, m: STOP_MIN, c: CO2_PER_KM }))}${foot ? " " + esc(t("Foot access adds {m} min per stop.", { m: FOOT_MIN })) : ""}</p>
+          <div class="row" style="margin-top:12px"><button class="btn accent" id="mkTask" ${pick.length ? "" : "disabled"}>${t("Create task for {n} stops", { n: pick.length })}</button></div>
         </div>
         <div>
           <div class="mapbox" id="rmap"></div>
+          <div class="legend">${[["var(--p0)", "P0"], ["var(--p1)", "P1"], ["var(--p2)", "P2"], ["var(--p3)", "P3"], ["var(--s-collected)", t("Collected")]].map(([c, l]) => `<span><i style="--c:${c}"></i>${esc(l)}</span>`).join("")}<span><i class="hollow"></i>${t("Not observed")}</span><span><i class="num1">1</i>${t("Visit order")}</span><span><i class="dep">D</i>${t("Depot")}</span></div>
           <div class="card" style="margin-top:14px">
             <h2>${t("Tasks in {r}", { r: esc(t(r.name)) })}</h2>
             ${tasks.length ? `<div class="tscroll"><table class="tasks"><thead><tr><th>${t("Task")}</th><th>${t("Stops")}</th><th>${t("Assigned to")}</th><th>${t("Status")}</th><th>${t("Measured kg")}</th><th></th></tr></thead><tbody>
@@ -346,11 +369,13 @@
           </div>
         </div>
       </div>`;
+    let roadKm = null;
     $$("[data-pick]").forEach(c => c.onchange = () => { const ids = UI.routePick.ids; c.checked ? ids.push(c.dataset.pick) : ids.splice(ids.indexOf(c.dataset.pick), 1); viewRoute(); });
+    $$("[data-acc]").forEach(sel => sel.onchange = () => { if (!ACC.includes(sel.value) || !S.seg[sel.dataset.acc]) return; S.seg[sel.dataset.acc].access = sel.value; save(); viewRoute(); });
     const btn = $("#mkTask"); if (btn) btn.onclick = () => {
       const id = "T-" + String(S.taskNo++).padStart(3, "0");
-      S.tasks.push({ id, region: S.region, segs: order.map(s => s.id), km, who: "", status: "planned", kg: null });
-      order.forEach(s => S.seg[s.id].status = "planned"); UI.routePick = null; save(); toast(t("{id} created. Assign people, then mark it collected after the clean-up.", { id })); render();
+      S.tasks.push({ id, region: S.region, segs: order.concat(boat).map(s => s.id), km: roadKm ?? est, who: "", status: "planned", kg: null });
+      pick.forEach(s => S.seg[s.id].status = "planned"); UI.routePick = null; save(); toast(t("{id} created. Assign people, then mark it collected after the clean-up.", { id })); render();
     };
     $$("[data-who]").forEach(i => i.onchange = () => { S.tasks.find(x => x.id === i.dataset.who).who = i.value; save(); });
     $$("[data-done]").forEach(b => b.onclick = () => {
@@ -362,17 +387,29 @@
     });
     const m = makeMap($("#rmap"), { tiles: "dark_all" });
     if (m) {
-      const dep = L.marker([r.depot.lat, r.depot.lng], { icon: L.divIcon({ className: "", html: `<div class="mk" style="--c:var(--buoy);width:24px;height:24px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700">D</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(m);
+      const dep = L.marker([r.depot.lat, r.depot.lng], { icon: L.divIcon({ className: "", html: `<div class="mk dep">D</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(m);
       dep.bindTooltip(t(r.depot.name));
       all.filter(s => !order.includes(s)).forEach(s => marker(m, s, false));
       order.forEach((s, i) => marker(m, s, false, i + 1).bindTooltip(s.name));
       if (order.length) {
-        const line = [[r.depot.lat, r.depot.lng], ...order.map(s => [s.lat, s.lng]), [r.depot.lat, r.depot.lng]];
-        L.polyline(line, { color: "#13262B", weight: 3, dashArray: "6 6" }).addTo(m);
-        m.fitBounds(line, { padding: [30, 30], animate: false });
+        const pts = [r.depot, ...order, r.depot];
+        const straight = L.polyline(pts.map(p => [p.lat, p.lng]), { color: "#FFFFFF", weight: 2.5, opacity: .85, dashArray: "6 7" }).addTo(m);
+        m.fitBounds(straight.getBounds(), { padding: [30, 30], animate: false });
+        const stamp = (UI.routeStamp = (UI.routeStamp || 0) + 1);
+        roadRoute(pts).then(rd => {
+          if (stamp !== UI.routeStamp || !document.body.contains(m.getContainer())) return;
+          roadKm = rd.km;
+          if (rd.line.length > 1) { straight.remove(); L.polyline(rd.line, { color: "#FFFFFF", weight: 3.5, opacity: .9 }).addTo(m); }
+          $("#rKm").textContent = rd.km.toFixed(1); $("#rSaved").textContent = "";
+          $("#rTime").textContent = fmtT(rd.min + work);
+          $("#rCo2").textContent = (rd.km * CO2_PER_KM).toFixed(1);
+          $("#rSrc").textContent = t("Road distance and drive time from OpenStreetMap routing.");
+          $("#rNote").textContent = t("Drive time from the router, plus {m} min per stop.", { m: STOP_MIN }) + (foot ? " " + t("Foot access adds {m} min per stop.", { m: FOOT_MIN }) : "") + " " + t("CO₂ uses {c} kg per km.", { c: CO2_PER_KM });
+        }).catch(() => { if (stamp === UI.routeStamp && $("#rSrc")) $("#rSrc").textContent = t("Road routing is not reachable, so this is a straight-line estimate."); });
       }
     }
   }
+
 
   /* ---------- 4. citizen clean-ups (user app: dark / light) ---------- */
   const KIND = { beach: ["Beach", "var(--k-beach)"], boat: ["Sea", "var(--k-sea)"], river: ["River", "var(--k-sea)"], rocky: ["Rocky shore", "var(--k-rock)"] };

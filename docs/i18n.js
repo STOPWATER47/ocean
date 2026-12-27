@@ -1,6 +1,16 @@
 /* UI text in Korean and Vietnamese, keyed by the English text. Vietnamese is translated from the English. */
 window.OCEAN_I18N = {
   // shell
+  "How to get there": { ko: "접근 방법", vi: "Cách đến nơi" },
+  "By boat, not on the truck route": { ko: "배로 수거해요 (트럭 경로에서 제외)", vi: "Thu gom bằng thuyền, không nằm trong lộ trình xe tải" },
+  "Foot access adds {m} min per stop.": { ko: "도보 구간은 {m}분씩 더해요.", vi: "Đoạn đi bộ cộng thêm {m} phút mỗi điểm." },
+  "Visit order": { ko: "방문 순서", vi: "Thứ tự ghé" },
+  "Depot": { ko: "거점", vi: "Điểm tập kết" },
+  "Checking road route…": { ko: "도로 경로를 확인하는 중…", vi: "Đang kiểm tra lộ trình đường bộ…" },
+  "Road distance and drive time from OpenStreetMap routing.": { ko: "도로 거리와 운전 시간은 OpenStreetMap 길찾기로 계산했어요.", vi: "Quãng đường và thời gian lái xe lấy từ định tuyến OpenStreetMap." },
+  "Drive time from the router, plus {m} min per stop.": { ko: "운전 시간에 구간당 작업 {m}분을 더했어요.", vi: "Thời gian lái xe cộng thêm {m} phút mỗi điểm." },
+  "CO₂ uses {c} kg per km.": { ko: "CO₂는 km당 {c} kg으로 계산해요.", vi: "CO₂ tính {c} kg mỗi km." },
+  "Road routing is not reachable, so this is a straight-line estimate.": { ko: "도로 길찾기에 연결되지 않아 직선거리로 추정했어요.", vi: "Không kết nối được định tuyến đường bộ nên đây là ước tính theo đường thẳng." },
   "Menu": { ko: "메뉴", vi: "Menu" },
   "Region": { ko: "지역", vi: "Khu vực" },
   "Jeju and Da Nang ocean cleanup": { ko: "제주와 다낭 바다 정화", vi: "Làm sạch biển Jeju và Đà Nẵng" },
