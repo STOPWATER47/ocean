@@ -1,0 +1,28 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+.venv
+__pycache__
+*.pyc
+*.zip
+
+# Local weights that are not the deployed checkpoint
+yolo*.pt
+weights/*.pt
+!best.pt
+
+# Runtime data and generated files
+data
+outputs
+runs
+
+# Frontend and docs are deployed separately
+web
+docs
+plan.html
+
+# Dataset archives / temp
+marine_litter_dataset.zip
+*.log

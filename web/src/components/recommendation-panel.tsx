@@ -66,7 +66,7 @@ export function RecommendationPanel({
   if (isRecommending) {
     return (
       <section className="panel overflow-hidden">
-        <div className="border-b border-line px-5 py-4 sm:px-6">
+        <div className="panel-header px-5 sm:px-6">
           <div className="flex items-center gap-2 label">
             <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
             Step 03 · Recommendation
@@ -107,7 +107,7 @@ export function RecommendationPanel({
   if (!recommendation) {
     return (
       <section className="panel overflow-hidden">
-        <div className="border-b border-line px-5 py-4 sm:px-6">
+        <div className="panel-header px-5 sm:px-6">
           <div className="flex items-center gap-2 label">
             <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
             Step 03 · Recommendation
@@ -155,7 +155,7 @@ export function RecommendationPanel({
 
   return (
     <section className="panel overflow-hidden animate-fade-up">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+      <div className="panel-header items-start gap-4 px-5 sm:px-6">
         <div>
           <div className="flex items-center gap-2 label">
             <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
@@ -175,7 +175,7 @@ export function RecommendationPanel({
               <span className="font-normal opacity-80">{priority.hint}</span>
             </span>
             {isFallback ? (
-              <span className="chip border-amber-300/25 text-amber-200">
+              <span className="chip border-warning/30 text-warning">
                 <TriangleAlert className="size-3" aria-hidden="true" />
                 Fallback template
               </span>
@@ -186,7 +186,7 @@ export function RecommendationPanel({
               </span>
             )}
             {noDetection && (
-              <span className="chip border-rose-300/25 text-rose-200">
+              <span className="chip border-danger/30 text-danger">
                 No detections
               </span>
             )}
@@ -200,7 +200,7 @@ export function RecommendationPanel({
             aria-label="Copy recommendation JSON"
           >
             {copied ? (
-              <Check className="size-3.5 text-emerald-300" aria-hidden="true" />
+              <Check className="size-3.5 text-success" aria-hidden="true" />
             ) : (
               <Copy className="size-3.5" aria-hidden="true" />
             )}
@@ -391,7 +391,7 @@ export function RecommendationPanel({
         <div className="rounded-xl border border-line bg-panel-raised/50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold">
-              <TriangleAlert className="size-4 text-amber-300" aria-hidden="true" />
+              <TriangleAlert className="size-4 text-warning" aria-hidden="true" />
               Data quality
               <span
                 className={cx(
@@ -405,7 +405,7 @@ export function RecommendationPanel({
               </span>
             </div>
             {recommendation.data_quality?.needs_human_review && (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-200">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-warning">
                 <TriangleAlert className="size-3.5" aria-hidden="true" />
                 Needs human review
               </span>

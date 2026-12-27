@@ -31,13 +31,23 @@ def _env_float(name: str, default: float) -> float:
         return default
 
 
+def _env_path(name: str, default: Path) -> Path:
+    value = os.getenv(name, "").strip()
+    return Path(value).expanduser() if value else default
+
+
+# Deployment hosts usually mount one persistent volume; point both at it.
+_DATA_DIR = _env_path("DATA_DIR", ROOT / "data")
+_OUTPUT_DIR = _env_path("OUTPUT_DIR", ROOT / "outputs")
+
+
 @dataclass(frozen=True)
 class Settings:
     root: Path = ROOT
-    data_dir: Path = ROOT / "data"
-    upload_dir: Path = ROOT / "data" / "uploads"
-    output_dir: Path = ROOT / "outputs"
-    db_path: Path = ROOT / "data" / "app.db"
+    data_dir: Path = _DATA_DIR
+    upload_dir: Path = _DATA_DIR / "uploads"
+    output_dir: Path = _OUTPUT_DIR
+    db_path: Path = _env_path("DB_PATH", _DATA_DIR / "app.db")
     weights_dir: Path = ROOT / "weights"
     prompts_dir: Path = ROOT / "prompts"
 

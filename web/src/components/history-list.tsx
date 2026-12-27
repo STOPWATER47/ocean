@@ -139,7 +139,7 @@ function Thumb({ item, size }: { item: HistoryItem; size: string }) {
 function StatusDot({ done, label }: { done: boolean; label: string }) {
   return done ? (
     <CheckCircle2
-      className="size-3 text-emerald-300"
+      className="size-3 text-success"
       aria-label={label}
     />
   ) : (

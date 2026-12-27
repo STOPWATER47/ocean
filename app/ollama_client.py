@@ -28,6 +28,23 @@ class OllamaError(RuntimeError):
     pass
 
 
+# Used by the "vision only" test endpoint: answer from the image, invent nothing.
+VISION_TEST_SYSTEM_PROMPT = (
+    "You are the vision model inside a marine-litter cleanup workspace. "
+    "Answer only from what is visible in the image. Do not invent objects or counts, "
+    "do not produce bounding boxes, and say plainly when something is unclear."
+)
+
+# Grounding variant: the model is asked to localize objects itself. This is for the
+# test view only; the main pipeline still takes boxes from the YOLO detector.
+VISION_GROUND_SYSTEM_PROMPT = (
+    "You are the localizer inside a marine-litter cleanup workspace. "
+    "Report only objects that are clearly visible in the image, one box per object. "
+    "Use short lowercase labels. Never describe the scene, never invent objects, "
+    "and return JSON only."
+)
+
+
 def _strip_code_fence(text: str) -> str:
     text = text.strip()
     if not text.startswith("```"):
@@ -216,8 +233,12 @@ class OllamaClient:
             "num_gpu": self.settings.ollama_num_gpu,
         }
 
-    def tags(self) -> tuple[bool, list[str]]:
-        """Return (reachable, model_names), even when the server has no models."""
+    def tag_details(self) -> tuple[bool, list[dict[str, Any]]]:
+        """Return (reachable, tag_entries), even when the server has no models.
+
+        Each entry keeps the model name and its capabilities, so callers can tell
+        vision models apart from text-only ones.
+        """
         try:
             response = requests.get(
                 self.base_url + "/api/tags",
@@ -226,11 +247,15 @@ class OllamaClient:
             )
             response.raise_for_status()
             data = response.json()
-            names = [item.get("name", "") for item in data.get("models", []) if item.get("name")]
-            return True, names
+            return True, [item for item in data.get("models", []) if item.get("name")]
         except Exception as exc:  # noqa: BLE001
             LOGGER.debug("Could not reach Ollama tags endpoint: %s", exc)
             return False, []
+
+    def tags(self) -> tuple[bool, list[str]]:
+        """Return (reachable, model_names), even when the server has no models."""
+        reachable, items = self.tag_details()
+        return reachable, [item.get("name", "") for item in items if item.get("name")]
 
     def list_models(self) -> list[str]:
         return self.tags()[1]
@@ -255,6 +280,55 @@ class OllamaClient:
             return response.json()
         except ValueError as exc:
             raise OllamaError(f"Ollama returned non-JSON: {response.text[:500]}") from exc
+
+    def vision_describe(
+        self,
+        image_bytes: bytes,
+        prompt: str,
+        model: str | None = None,
+        format_json: bool = False,
+        num_predict: int = 512,
+        want_boxes: bool = False,
+    ) -> dict[str, Any]:
+        """One vision-model call on a raw image: no detector, no severity, no schema.
+
+        Used by the "vision only" test view so a model can be probed before wiring it
+        into the YOLO -> severity -> recommendation pipeline.
+        """
+        image_b64 = base64.b64encode(image_bytes).decode("ascii")
+        model_name = (model or "").strip() or self.model
+        payload: dict[str, Any] = {
+            "model": model_name,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": VISION_GROUND_SYSTEM_PROMPT if want_boxes else VISION_TEST_SYSTEM_PROMPT,
+                },
+                {"role": "user", "content": prompt, "images": [image_b64]},
+            ],
+            "stream": False,
+            "options": {**self._options(), "num_predict": num_predict},
+            "keep_alive": self.settings.ollama_keep_alive,
+        }
+        if format_json or want_boxes:
+            payload["format"] = "json"
+
+        started = time.perf_counter()
+        data = self._post(payload)
+        content = (data.get("message", {}).get("content") or data.get("response") or "").strip()
+        if not content:
+            raise OllamaError("Ollama returned empty content")
+        return {
+            "model": model_name,
+            "latency_ms": int((time.perf_counter() - started) * 1000),
+            "content": content,
+            "format_json": format_json or want_boxes,
+            "want_boxes": want_boxes,
+            "eval_count": data.get("eval_count"),
+            "prompt_eval_count": data.get("prompt_eval_count"),
+            # "length" means the model was cut off by num_predict.
+            "done_reason": data.get("done_reason"),
+        }
 
     def recommend(
         self,

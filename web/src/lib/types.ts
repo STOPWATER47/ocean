@@ -149,10 +149,41 @@ export interface HealthResponse {
   version: string;
   detector_mode: string;
   detector_loaded: boolean;
+  detector_version?: string;
   ollama_base_url: string;
   ollama_model: string;
   ollama_reachable: boolean;
   ollama_models: string[];
+  ollama_vision_models?: string[];
+}
+
+export interface DetectorTestResponse {
+  image_url: string;
+  annotated_image_url: string;
+  image_size: [number, number];
+  detections: Detection[];
+  severity: SeverityAssessment | null;
+  model_version: string;
+  model_kind: string;
+  latency_ms: number;
+}
+
+export interface VisionBox {
+  label: string;
+  confidence?: number | null;
+  box: [number, number, number, number];
+}
+
+export interface VisionTestResponse {
+  model: string;
+  latency_ms: number;
+  content: string;
+  format_json: boolean;
+  want_boxes: boolean;
+  detections: VisionBox[];
+  truncated?: boolean;
+  eval_count?: number | null;
+  prompt_eval_count?: number | null;
 }
 
 export interface ContextForm {

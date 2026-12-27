@@ -35,7 +35,7 @@ export function SeverityGauge({ score, level, size = 176 }: SeverityGaugeProps) 
           cy="80"
           r={radius}
           fill="none"
-          stroke="rgba(255,255,255,0.06)"
+          stroke="var(--line)"
           strokeWidth="10"
         />
         <circle
@@ -58,7 +58,7 @@ export function SeverityGauge({ score, level, size = 176 }: SeverityGaugeProps) 
               y1="8"
               x2="80"
               y2="13"
-              stroke="rgba(233,247,247,0.22)"
+              stroke="var(--line-strong)"
               strokeWidth="1.5"
               strokeLinecap="round"
               transform={`rotate(${angle} 80 80)`}
@@ -77,12 +77,7 @@ export function SeverityGauge({ score, level, size = 176 }: SeverityGaugeProps) 
           / 100
         </span>
         <span
-          className="mt-2 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-[0.14em] uppercase"
-          style={{
-            color: meta.hex,
-            backgroundColor: `${meta.hex}14`,
-            border: `1px solid ${meta.hex}33`,
-          }}
+          className={`mt-2 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-[0.14em] uppercase ${meta.text} ${meta.bg} ${meta.border}`}
         >
           {meta.short}
         </span>

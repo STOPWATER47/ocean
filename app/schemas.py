@@ -177,7 +177,39 @@ class HealthResponse(BaseModel):
     version: str
     detector_mode: str
     detector_loaded: bool
+    detector_version: str = ""
     ollama_base_url: str
     ollama_model: str
     ollama_reachable: bool
     ollama_models: list[str] = Field(default_factory=list)
+    ollama_vision_models: list[str] = Field(default_factory=list)
+
+
+class VisionBox(BaseModel):
+    label: str
+    confidence: float | None = None
+    # Normalized 0..1: [x1, y1, x2, y2], top-left origin.
+    box: list[float] = Field(min_length=4, max_length=4)
+
+
+class DetectorTestResponse(BaseModel):
+    image_url: str
+    annotated_image_url: str
+    image_size: list[int] = Field(default_factory=list)
+    detections: list[Detection] = Field(default_factory=list)
+    severity: SeverityAssessment | None = None
+    model_version: str = ""
+    model_kind: str = ""
+    latency_ms: int = 0
+
+
+class VisionTestResponse(BaseModel):
+    model: str
+    latency_ms: int
+    content: str
+    format_json: bool = False
+    want_boxes: bool = False
+    detections: list[VisionBox] = Field(default_factory=list)
+    truncated: bool = False
+    eval_count: int | None = None
+    prompt_eval_count: int | None = None

@@ -24,13 +24,19 @@ export const metadata: Metadata = {
   },
 };
 
+// Applies the saved theme before first paint so the page never flashes dark.
+const themeScript = `(function(){try{var q=new URLSearchParams(location.search).get("theme");if(q==="light"||q==="dark"){document.documentElement.dataset.theme=q;localStorage.setItem("marine-theme",q);}else if(localStorage.getItem("marine-theme")==="light"){document.documentElement.dataset.theme="light";}}catch(e){}})();`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
       className={`${sans.variable} ${mono.variable} h-full antialiased`}
     >
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {children}
+      </body>
     </html>
   );
 }

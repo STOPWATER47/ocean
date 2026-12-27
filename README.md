@@ -115,7 +115,21 @@ The UI is a local operator workspace, not a marketing page:
 - annotated image toggle, severity gauge, detection table;
 - recommendation cards: priority, spatial summary, hotspots, actions, equipment,
   safety, data quality, uncertainties, raw JSON;
-- recent observations; click one to reopen its stored detection/recommendation.
+- recent observations; click one to reopen its stored detection/recommendation;
+- **Detector** tab: run the trained checkpoint (`weights/best.pt`) on one image, with a
+  confidence slider and 640/1024 image size, and see the annotated boxes, classes and
+  severity. Local CPU only; it does not create an observation;
+- **VLM** tab: send one image straight to the Ollama vision model with an
+  editable prompt, optional JSON output and a token cap, and read the raw answer.
+  No detector, no severity score, no stored observation — useful for judging a model
+  before trusting it in the pipeline. With **Draw boxes**, the model localizes litter
+  itself (0–1000 coordinates, normalized server-side) and the boxes are drawn on the
+  preview with a legend; the main pipeline still takes its boxes from YOLO;
+- light/dark theme toggle (the choice is remembered in the browser; `?theme=light`
+  forces one without saving).
+
+Workspaces are deep-linkable: `#pipeline`, `#detector`, `#vlm`, and a stored record via
+`?observation=obs_xxxxxxxxxxxx`.
 
 `web/.env.local` points at `http://127.0.0.1:8000` by default. If FastAPI uses another
 port/host, copy `web/.env.example` to `web/.env.local` and change
@@ -131,6 +145,15 @@ Flow:
 1. `POST /api/observations` — upload image + segment/context fields.
 2. `POST /api/observations/{id}/detect` — YOLO + severity + annotated image.
 3. `POST /api/observations/{id}/recommend` — Ollama vision + JSON schema.
+
+Side channel for model testing: `POST /api/vision/test` takes an image plus
+`prompt`, optional `model`, `format_json`, `want_boxes` and `num_predict`, and returns
+the model's raw answer with latency and token counts; with `want_boxes` it also returns
+normalized boxes parsed from the model's JSON. Nothing is persisted.
+
+`POST /api/detector/test` runs the trained checkpoint on an image (`conf`, `imgsz`),
+draws the boxes into `outputs/detector_<id>/annotated.jpg` and returns the detections
+with severity. It stores nothing in the observations table.
 4. `GET /api/observations/{id}` — full record.
 5. `POST /api/observations/{id}/feedback` — store a correction.
 

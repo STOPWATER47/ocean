@@ -13,6 +13,9 @@ service-account*.json
 .pytest_cache/
 *.log
 
+# Dataset archives are large and not needed by the app
+marine_litter_dataset.zip
+
 # Runtime artifacts
 outputs/*
 !outputs/.gitkeep

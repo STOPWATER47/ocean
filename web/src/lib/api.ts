@@ -1,6 +1,7 @@
 import type {
   ContextForm,
   DetectResponse,
+  DetectorTestResponse,
   HealthResponse,
   HistoryItem,
   NormalizedRecommendation,
@@ -9,6 +10,7 @@ import type {
   RecommendationPayload,
   RecommendResponse,
   StoredRecommendation,
+  VisionTestResponse,
 } from "@/lib/types";
 
 export const API_BASE = (
@@ -160,6 +162,42 @@ export async function recommendObservation(
   const suffix = force ? "?force=true" : "";
   return request<RecommendResponse>(`/api/observations/${id}/recommend${suffix}`, {
     method: "POST",
+  });
+}
+
+export async function detectorTest(
+  file: File,
+  conf: number,
+  imgsz: number,
+): Promise<DetectorTestResponse> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  form.append("conf", String(conf));
+  form.append("imgsz", String(imgsz));
+  return request<DetectorTestResponse>("/api/detector/test", {
+    method: "POST",
+    body: form,
+  });
+}
+
+export async function visionTest(
+  file: File,
+  prompt: string,
+  model: string,
+  formatJson: boolean,
+  numPredict = 512,
+  wantBoxes = false,
+): Promise<VisionTestResponse> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  form.append("prompt", prompt);
+  form.append("model", model);
+  form.append("format_json", String(formatJson));
+  form.append("num_predict", String(numPredict));
+  form.append("want_boxes", String(wantBoxes));
+  return request<VisionTestResponse>("/api/vision/test", {
+    method: "POST",
+    body: form,
   });
 }
 

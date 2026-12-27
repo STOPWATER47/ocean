@@ -1,16 +1,19 @@
 from __future__ import annotations
 
 import io
+import json
 import logging
+import time
 import uuid
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
+from starlette.concurrency import run_in_threadpool
 
 from . import __version__
 from .annotate import draw_annotations
@@ -19,6 +22,7 @@ from .detector import Detector
 from .ollama_client import OllamaClient, OllamaError
 from .schemas import (
     DetectResponse,
+    DetectorTestResponse,
     FeedbackRequest,
     HealthResponse,
     ObservationContext,
@@ -26,6 +30,7 @@ from .schemas import (
     Recommendation,
     RecommendResponse,
     SurfaceType,
+    VisionTestResponse,
 )
 from .severity import compute_severity
 from .storage import Storage
@@ -40,6 +45,194 @@ LOGGER = logging.getLogger("marine.api")
 Image.MAX_IMAGE_PIXELS = settings.max_image_pixels
 _ID_RE = __import__("re").compile(r"^obs_[0-9a-f]{12}$")
 _SHORT = 64  # max length for free-text form fields
+_PROMPT_MAX = 4000  # max length for the vision-test prompt
+
+VISION_TEST_DEFAULT_PROMPT = (
+    "Describe the marine litter visible in this image: which objects you can see, "
+    "roughly how many, how they are distributed, and any access or safety risks "
+    "a cleanup crew should know about. Do not invent objects that are not visible."
+)
+
+VISION_DETECT_PROMPT = (
+    "Find every piece of marine litter in this image: bottles, bags, foam, nets, "
+    "buoys and fragments."
+)
+
+# Grounding is a test-view feature. The main pipeline still takes its boxes from YOLO.
+VISION_BOX_INSTRUCTION = (
+    "Return JSON only, in this exact shape: "
+    '{"detections":[{"label":"plastic bottle","confidence":0.9,"box":[x1,y1,x2,y2]}]}. '
+    "Coordinates are integers on a 0-1000 scale where x1,y1 is the top-left and x2,y2 "
+    "the bottom-right of the object. Include every visible litter item, omit anything "
+    "you are not sure about, and never describe the scene."
+)
+
+
+def _json_payload(text: str) -> Any:
+    """Parse the model answer that should be JSON, tolerating fences and stray prose."""
+    text = text.strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip().startswith("```"):
+            lines = lines[:-1]
+        text = "\n".join(lines).strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end <= start:
+            return None
+        try:
+            return json.loads(text[start : end + 1])
+        except json.JSONDecodeError:
+            return None
+
+
+def _raw_box(item: dict) -> list[float] | None:
+    value = item.get("box") or item.get("bbox") or item.get("box_2d") or item.get("rect")
+    if isinstance(value, dict):
+        try:
+            return [float(value[key]) for key in ("x1", "y1", "x2", "y2")]
+        except (KeyError, TypeError, ValueError):
+            try:
+                x, y = float(value["x"]), float(value["y"])
+                w, h = float(value["w"]), float(value["h"])
+                return [x, y, x + w, y + h]
+            except (KeyError, TypeError, ValueError):
+                return None
+    if isinstance(value, (list, tuple)) and len(value) == 4:
+        try:
+            return [float(part) for part in value]
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def _normalize_box(values: list[float], width: int, height: int) -> list[float] | None:
+    """Accept 0..1, 0..1000 or pixel boxes and return 0..1 top-left boxes."""
+    if width <= 0 or height <= 0:
+        return None
+    x1, y1, x2, y2 = values
+    biggest = max(abs(x1), abs(y1), abs(x2), abs(y2))
+    if biggest > 1000.5:
+        x1, x2 = x1 / width, x2 / width
+        y1, y2 = y1 / height, y2 / height
+    elif biggest > 1.001:
+        x1, y1, x2, y2 = (part / 1000.0 for part in (x1, y1, x2, y2))
+    x1, x2 = sorted((max(0.0, min(1.0, x1)), max(0.0, min(1.0, x2))))
+    y1, y2 = sorted((max(0.0, min(1.0, y1)), max(0.0, min(1.0, y2))))
+    if x2 - x1 < 0.002 or y2 - y1 < 0.002:
+        return None
+    return [round(x1, 4), round(y1, 4), round(x2, 4), round(y2, 4)]
+
+
+def _scan_json_objects(text: str) -> list[dict[str, Any]]:
+    """Collect every balanced {...} object, so a truncated array still yields boxes."""
+    found: list[dict[str, Any]] = []
+    index, length = 0, len(text)
+    while index < length:
+        start = text.find("{", index)
+        if start < 0:
+            break
+        depth, in_string, escaped, end = 0, False, False, None
+        for position in range(start, length):
+            char = text[position]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    in_string = False
+                continue
+            if char == '"':
+                in_string = True
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    end = position
+                    break
+        if end is None:
+            # The outer object never closed (truncated); step inside and keep scanning.
+            index = start + 1
+            continue
+        try:
+            parsed = json.loads(text[start : end + 1])
+        except json.JSONDecodeError:
+            parsed = None
+        if isinstance(parsed, dict):
+            found.append(parsed)
+        index = end + 1
+    return found
+
+
+def _iou(first: list[float], second: list[float]) -> float:
+    x1, y1 = max(first[0], second[0]), max(first[1], second[1])
+    x2, y2 = min(first[2], second[2]), min(first[3], second[3])
+    intersection = max(0.0, x2 - x1) * max(0.0, y2 - y1)
+    area_first = max(0.0, (first[2] - first[0]) * (first[3] - first[1]))
+    area_second = max(0.0, (second[2] - second[0]) * (second[3] - second[1]))
+    union = area_first + area_second - intersection
+    return intersection / union if union > 0 else 0.0
+
+
+def _parse_vision_boxes(content: str, width: int, height: int) -> list[dict[str, Any]]:
+    payload = _json_payload(content)
+    items: list[Any] | None = None
+    if isinstance(payload, dict):
+        for key in ("detections", "boxes", "objects", "items"):
+            candidate = payload.get(key)
+            if isinstance(candidate, list):
+                items = candidate
+                break
+        if items is None and _raw_box(payload):
+            items = [payload]
+    elif isinstance(payload, list):
+        items = payload
+    if not items:
+        # Truncated JSON (the model hit num_predict) still has complete inner objects.
+        items = [candidate for candidate in _scan_json_objects(content) if _raw_box(candidate)]
+    if not items:
+        return []
+
+    detections: list[dict[str, Any]] = []
+    for item in items[:100]:
+        if not isinstance(item, dict):
+            continue
+        values = _raw_box(item)
+        if values is None:
+            continue
+        box = _normalize_box(values, width, height)
+        if box is None:
+            continue
+        label = item.get("label") or item.get("class") or item.get("name") or item.get("object")
+        label = str(label).strip()[:48] if label else "litter"
+        confidence = item.get("confidence", item.get("score", item.get("conf")))
+        try:
+            confidence = float(confidence) if confidence is not None else None
+        except (TypeError, ValueError):
+            confidence = None
+        if confidence is not None:
+            confidence = max(0.0, min(1.0, confidence if confidence <= 1.0 else confidence / 100.0))
+        detections.append({"label": label or "litter", "confidence": confidence, "box": box})
+
+    detections.sort(
+        key=lambda item: item["confidence"] if isinstance(item["confidence"], (int, float)) else 0.0,
+        reverse=True,
+    )
+    kept: list[dict[str, Any]] = []
+    for detection in detections:
+        duplicate = any(
+            detection["label"] == other["label"] and _iou(detection["box"], other["box"]) > 0.75
+            for other in kept
+        )
+        if not duplicate:
+            kept.append(detection)
+    return kept
 
 settings.ensure_dirs()
 
@@ -122,17 +315,25 @@ def index() -> str:
 
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
-    reachable, models = ollama.health()
+    reachable, tag_items = ollama.tag_details()
+    models = [item.get("name", "") for item in tag_items if item.get("name")]
+    vision_models = [
+        item.get("name", "")
+        for item in tag_items
+        if item.get("name") and "vision" in (item.get("capabilities") or [])
+    ]
     return HealthResponse(
         status="ok",
         version=__version__,
         detector_mode=settings.detector_mode,
         detector_loaded=detector.loaded,
+        detector_version=detector.model_version,
         # Do not reveal internal hosts unless debugging locally.
         ollama_base_url=settings.ollama_base_url if settings.enable_docs else "hidden",
         ollama_model=settings.ollama_model,
         ollama_reachable=reachable,
         ollama_models=models,
+        ollama_vision_models=vision_models,
     )
 
 
@@ -256,6 +457,163 @@ def detect(observation_id: str) -> DetectResponse:
         detections=output.detections,
         severity=severity,
     )
+
+
+@app.post("/api/detector/test", response_model=DetectorTestResponse)
+async def detector_test(
+    file: Annotated[UploadFile, File(description="Image for the trained detector")],
+    conf: Annotated[float, Form()] = 0.25,
+    imgsz: Annotated[int, Form()] = 1024,
+) -> DetectorTestResponse:
+    """Run the local YOLO detector on an image and draw its boxes. Nothing is stored
+    in the observations table; the image and annotation go under `outputs/` only.
+    """
+    limit = settings.max_upload_mb * 1024 * 1024
+    chunks, size = [], 0
+    while chunk := await file.read(1024 * 1024):
+        size += len(chunk)
+        if size > limit:
+            raise HTTPException(status_code=413, detail=f"Image larger than {settings.max_upload_mb} MB")
+        chunks.append(chunk)
+    contents = b"".join(chunks)
+    if not contents:
+        raise HTTPException(status_code=400, detail="Empty upload")
+
+    test_id = "detector_" + uuid.uuid4().hex[:12]
+    out_dir = settings.output_dir / test_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    image_path = out_dir / "source.jpg"
+    try:
+        with Image.open(io.BytesIO(contents)) as image:
+            ImageOps.exif_transpose(image).convert("RGB").save(
+                image_path, format="JPEG", quality=94
+            )
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        raise HTTPException(status_code=400, detail="Cannot decode image") from exc
+
+    started = time.perf_counter()
+    try:
+        output = await run_in_threadpool(
+            detector.run,
+            image_path,
+            conf=max(0.01, min(0.95, conf)),
+            imgsz=max(320, min(2048, imgsz)),
+        )
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.exception("Detector test failed")
+        raise HTTPException(status_code=503, detail="Detector failed. See the server log.") from exc
+    latency_ms = int((time.perf_counter() - started) * 1000)
+
+    context = ObservationContext(segment_id="DETECTOR-TEST", surface_type=SurfaceType.water)
+    severity = compute_severity(output.detections, context)
+    annotated_path = out_dir / "annotated.jpg"
+    mask_path = out_dir / "masks.png"
+    has_masks = any(len(polygon) >= 3 for polygon in output.mask_polygons)
+    draw_annotations(
+        image_path=image_path,
+        detections=output.detections,
+        severity=severity,
+        surface_type=context.surface_type.value,
+        out_path=annotated_path,
+        observation_id=test_id,
+        mask_polygons=output.mask_polygons if has_masks else None,
+        mask_out_path=mask_path if has_masks else None,
+    )
+    if not has_masks:
+        mask_path.unlink(missing_ok=True)
+
+    return DetectorTestResponse(
+        image_url=f"/outputs/{test_id}/source.jpg",
+        annotated_image_url=f"/outputs/{test_id}/annotated.jpg",
+        image_size=list(output.image_size),
+        detections=output.detections,
+        severity=severity,
+        model_version=output.model_version,
+        model_kind=output.model_kind,
+        latency_ms=latency_ms,
+    )
+
+
+@app.post("/api/vision/test", response_model=VisionTestResponse)
+async def vision_test(
+    file: Annotated[UploadFile, File(description="Image sent straight to the vision model")],
+    prompt: Annotated[str, Form()] = "",
+    model: Annotated[str, Form()] = "",
+    format_json: Annotated[bool, Form()] = False,
+    num_predict: Annotated[int, Form()] = 512,
+    want_boxes: Annotated[bool, Form()] = False,
+) -> VisionTestResponse:
+    """Ask the Ollama vision model about an image, with no detector and no severity step.
+
+    The image is not stored: it is normalized in memory and sent to the model. This view
+    exists to probe a model's own judgement before it is used for recommendations.
+    With ``want_boxes`` the model is asked to localize litter itself and the normalized
+    boxes are parsed from its JSON answer.
+    """
+    if len(prompt) > _PROMPT_MAX:
+        raise HTTPException(status_code=422, detail=f"prompt is longer than {_PROMPT_MAX} characters")
+    if len(model) > _SHORT:
+        raise HTTPException(status_code=422, detail="model name is too long")
+
+    limit = settings.max_upload_mb * 1024 * 1024
+    chunks, size = [], 0
+    while chunk := await file.read(1024 * 1024):
+        size += len(chunk)
+        if size > limit:
+            raise HTTPException(status_code=413, detail=f"Image larger than {settings.max_upload_mb} MB")
+        chunks.append(chunk)
+    contents = b"".join(chunks)
+    if not contents:
+        raise HTTPException(status_code=400, detail="Empty upload")
+
+    try:
+        with Image.open(io.BytesIO(contents)) as image:
+            buffer = io.BytesIO()
+            # EXIF rotation is applied so model boxes line up with what the browser shows.
+            upright = ImageOps.exif_transpose(image).convert("RGB")
+            width, height = upright.size
+            upright.save(buffer, format="JPEG", quality=92)
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        raise HTTPException(status_code=400, detail="Cannot decode image") from exc
+
+    text_prompt = prompt.strip() or (
+        VISION_DETECT_PROMPT if want_boxes else VISION_TEST_DEFAULT_PROMPT
+    )
+    if want_boxes:
+        text_prompt = f"{text_prompt}\n\n{VISION_BOX_INSTRUCTION}"
+
+    try:
+        result = await run_in_threadpool(
+            ollama.vision_describe,
+            buffer.getvalue(),
+            text_prompt,
+            model.strip() or None,
+            format_json,
+            max(32, min(4096, num_predict)),
+            want_boxes,
+        )
+    except OllamaError as exc:
+        LOGGER.warning("Vision test failed: %s", exc)
+        reason = str(exc).lower()
+        if "out-of-memory" in reason or "unable to allocate" in reason:
+            detail = (
+                "Ollama ran out of memory while loading the model. Free some RAM "
+                "(close browser tabs or other apps) or pick a smaller model."
+            )
+        elif "not found" in reason:
+            detail = "That model is not installed in Ollama. Pull it first with `ollama pull <model>`."
+        else:
+            detail = (
+                "The vision model did not answer. Check that Ollama is running and "
+                "that the model is installed; see the server log for the reason."
+            )
+        raise HTTPException(status_code=502, detail=detail) from exc
+
+    truncated = str(result.pop("done_reason", "") or "").lower() == "length"
+    detections = (
+        _parse_vision_boxes(result.get("content", ""), width, height) if want_boxes else []
+    )
+    return VisionTestResponse(**result, detections=detections, truncated=truncated)
 
 
 @app.post("/api/observations/{observation_id}/recommend", response_model=RecommendResponse)
