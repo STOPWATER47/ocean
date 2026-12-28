@@ -801,6 +801,54 @@
 
   /* ---------- routing ---------- */
   const VIEWS = { home: viewHome, map: viewMap, review: viewReview, route: viewRoute, citizen: viewCitizen };
+  // native <select> lists can't be styled, so each one gets a button and a glass list like the header menus; the select stays as the source of truth
+  const CH = `<svg class="dd-ch" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  let csOpen = null; const csMenu = document.createElement("ul");
+  csMenu.className = "cs-menu"; csMenu.setAttribute("role", "listbox"); csMenu.hidden = true; document.body.appendChild(csMenu);
+  const csSync = sel => { const b = sel.nextElementSibling; if (b && b.classList.contains("cs-btn")) { const o = sel.options[sel.selectedIndex]; b.querySelector(".cs-val").textContent = o ? o.textContent : ""; b.disabled = sel.disabled; } };
+  function csClose(focus) { if (!csOpen) return; const b = csOpen.nextElementSibling; csMenu.hidden = true; if (b) { b.setAttribute("aria-expanded", "false"); b.classList.remove("open"); if (focus) b.focus(); } csOpen = null; }
+  function csShow(sel) {
+    const b = sel.nextElementSibling, r = b.getBoundingClientRect();
+    csOpen = sel; b.setAttribute("aria-expanded", "true"); b.classList.add("open");
+    csMenu.setAttribute("aria-label", b.getAttribute("aria-label") || "");
+    csMenu.innerHTML = [...sel.options].map((o, i) => `<li role="option" tabindex="-1" data-i="${i}" aria-selected="${i === sel.selectedIndex}">${esc(o.textContent)}</li>`).join("");
+    csMenu.hidden = false; csPlace();
+    const cur = csMenu.querySelector('[aria-selected="true"]') || csMenu.firstElementChild;
+    if (cur) { cur.focus({ preventScroll: true }); cur.scrollIntoView({ block: "nearest" }); }
+  }
+  function csPlace() {
+    const b = csOpen && csOpen.nextElementSibling; if (!b) return;
+    const r = b.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return csClose();
+    const below = innerHeight - r.bottom - 12, above = r.top - 12, up = below < 220 && above > below, room = Math.max(120, Math.min(340, up ? above : below));
+    Object.assign(csMenu.style, { left: Math.max(8, Math.min(r.left, innerWidth - Math.max(r.width, csMenu.offsetWidth) - 8)) + "px", minWidth: r.width + "px", maxHeight: room + "px", top: up ? "" : (r.bottom + 6) + "px", bottom: up ? (innerHeight - r.top + 6) + "px" : "" });
+  }
+  function csPick(i) { const sel = csOpen; if (!sel) return; csClose(true); if (sel.selectedIndex !== i) { sel.selectedIndex = i; csSync(sel); sel.dispatchEvent(new Event("change", { bubbles: true })); } }
+  function enhanceSelects(root) {
+    root.querySelectorAll("select:not([data-cs])").forEach(sel => {
+      sel.dataset.cs = "1"; sel.classList.add("cs-native"); sel.tabIndex = -1; sel.setAttribute("aria-hidden", "true");
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "cs-btn" + (sel.closest(".dets") ? " sm" : ""); b.setAttribute("aria-haspopup", "listbox"); b.setAttribute("aria-expanded", "false");
+      const lab = sel.getAttribute("aria-label") || (sel.closest("label") ? sel.closest("label").firstChild.textContent.trim() : "");
+      if (lab) b.setAttribute("aria-label", lab);
+      b.innerHTML = `<span class="cs-val"></span>${CH}`;
+      sel.after(b); csSync(sel);
+      b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); if (csOpen === sel) return csClose(); csClose(); closeDD(); csShow(sel); });
+      b.addEventListener("keydown", e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); csClose(); csShow(sel); } });
+      sel.addEventListener("change", () => csSync(sel));
+    });
+  }
+  csMenu.addEventListener("click", e => { e.stopPropagation(); const li = e.target.closest("[data-i]"); if (li) csPick(+li.dataset.i); });
+  csMenu.addEventListener("keydown", e => {
+    const l = [...csMenu.children], i = l.indexOf(document.activeElement);
+    if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); csClose(true); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = l[Math.max(0, Math.min(l.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))]; n && n.focus(); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); l[e.key === "Home" ? 0 : l.length - 1].focus(); }
+    else if ((e.key === "Enter" || e.key === " ") && i >= 0) { e.preventDefault(); csPick(i); }
+  });
+  document.addEventListener("click", () => csClose());
+  addEventListener("resize", () => csClose());
+  document.addEventListener("scroll", e => { if (csOpen && !csMenu.contains(e.target)) csPlace(); }, true);
   // start each sentence of a multi-sentence paragraph on its own line, so lines break at the full stop
   function sentenceBreaks(root) {
     root.querySelectorAll("p").forEach(el => {
@@ -810,7 +858,7 @@
       el.innerHTML = parts.map(x => `<span class="sent">${esc(x)}</span>`).join(" ");
     });
   }
-  new MutationObserver(() => sentenceBreaks($("#view"))).observe($("#view"), { childList: true, subtree: true, characterData: true });
+  new MutationObserver(() => { sentenceBreaks($("#view")); enhanceSelects($("#view")); }).observe($("#view"), { childList: true, subtree: true, characterData: true });
   function render() {
     const v = (location.hash.slice(1) || "home");
     const view = VIEWS[v] ? v : "home";
@@ -838,7 +886,7 @@
   };
   $$(".dd").forEach(d => {
     const btn = d.querySelector(".dd-btn"), items = () => [...d.querySelectorAll("[data-v], a")];
-    const open = on => { closeDD(d); d.classList.toggle("open", on); btn.setAttribute("aria-expanded", String(on)); if (on) { const s = d.querySelector('[aria-selected="true"], [aria-current="page"]') || items()[0]; s && s.focus(); } };
+    const open = on => { closeDD(d); csClose(); d.classList.toggle("open", on); btn.setAttribute("aria-expanded", String(on)); if (on) { const s = d.querySelector('[aria-selected="true"], [aria-current="page"]') || items()[0]; s && s.focus(); } };
     btn.onclick = e => { e.stopPropagation(); open(!d.classList.contains("open")); };
     d.querySelector(".dd-menu").addEventListener("click", e => { const o = e.target.closest("[data-v]"); if (o) pick(d.dataset.dd, o.dataset.v); open(false); btn.focus(); });
     d.addEventListener("keydown", e => {

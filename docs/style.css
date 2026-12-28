@@ -520,3 +520,21 @@ h1, h2, h3, b, .toast { text-wrap: balance; }
 .b-items button:disabled { opacity: .55; cursor: default; }
 .b-note { font-size: 12.5px; margin: 6px 0 0; }
 @media (max-width: 560px) { .b-items button { grid-template-columns: minmax(0, 1fr) max-content; } .b-items button span:nth-child(2) { display: none; } }
+/* custom select: button looks like the other fields, list matches the header menus */
+select.cs-native { display: none; }
+.cs-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px 7px 12px; background: rgba(5, 25, 55, .35); color: #fff; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.cs-btn .cs-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-btn .dd-ch { flex: none; transition: transform .15s; }
+.cs-btn.open .dd-ch { transform: rotate(180deg); }
+.cs-btn:hover, .cs-btn.open { border-color: rgba(255, 255, 255, .55); background: rgba(5, 25, 55, .5); }
+.cs-btn:disabled { opacity: .5; cursor: default; }
+.cs-btn.sm { padding: 3px 6px 3px 8px; font-size: 12.5px; gap: 6px; font-weight: 500; }
+label.f .cs-btn, .f .cs-btn { width: 100%; }
+.cs-menu { position: fixed; z-index: 2000; list-style: none; margin: 0; padding: 6px; display: grid; gap: 2px; overflow-y: auto; width: max-content; max-width: min(420px, calc(100vw - 16px));
+  border-radius: 14px; border: 1px solid var(--line); background: rgba(16, 58, 112, .86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 12px 30px rgba(3, 18, 45, .35);
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .35) transparent; }
+.cs-menu[hidden] { display: none; }
+.cs-menu li { padding: 8px 14px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: #fff; white-space: nowrap; cursor: pointer; outline: none; }
+.cs-menu li:hover, .cs-menu li:focus { background: rgba(255, 255, 255, .14); }
+.cs-menu li[aria-selected="true"] { background: #fff; color: var(--navy); font-weight: 600; }
+html:lang(ko) .cs-btn, html:lang(ko) .cs-menu { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; }
