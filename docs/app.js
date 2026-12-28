@@ -23,7 +23,7 @@
   const t = (k, v) => { let x = (S.lang && S.lang !== "en" && I18N[k] && I18N[k][S.lang]) || k; if (v) for (const n in v) x = x.split("{" + n + "}").join(v[n]); return x; };
   const LOC = () => ({ en: "en-GB", ko: "ko-KR", vi: "vi-VN" }[S.lang] || "en-GB");
   /* Heroicons v2 outline 24px (MIT, tailwindlabs/heroicons) */
-  const HI = {"home": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25\"/>", "check": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m4.5 12.75 6 6 9-13.5\"/>", "camera": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z\"/><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z\"/>", "arrow-path": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99\"/>", "truck": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12\"/>", "globe-asia-australia": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12.75 3.03v.568c0 .334.148.65.405.864l1.068.89c.442.369.535 1.01.216 1.49l-.51.766a2.25 2.25 0 0 1-1.161.886l-.143.048a1.107 1.107 0 0 0-.57 1.664c.369.555.169 1.307-.427 1.605L9 13.125l.423 1.059a.956.956 0 0 1-1.652.928l-.679-.906a1.125 1.125 0 0 0-1.906.172L4.5 15.75l-.612.153M12.75 3.031a9 9 0 0 0-8.862 12.872M12.75 3.031a9 9 0 0 1 6.69 14.036m0 0-.177-.529A2.25 2.25 0 0 0 17.128 15H16.5l-.324-.324a1.453 1.453 0 0 0-2.328.377l-.036.073a1.586 1.586 0 0 1-.982.816l-.99.282c-.55.157-.894.702-.8 1.267l.073.438c.08.474.49.821.97.821.846 0 1.598.542 1.865 1.345l.215.643m5.276-3.67a9.012 9.012 0 0 1-5.276 3.67m0 0a9 9 0 0 1-10.275-4.835M15.75 9c0 .896-.393 1.7-1.016 2.25\"/>", "map-pin": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z\"/><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z\"/>", "moon": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z\"/>", "user-plus": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z\"/>", "user-minus": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M22 10.5h-6m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM4 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 10.374 21c-2.331 0-4.512-.645-6.374-1.766Z\"/>", "arrow-up-tray": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5\"/>", "sun": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z\"/>", "viewfinder-circle": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M7.5 3.75H6A2.25 2.25 0 0 0 3.75 6v1.5M16.5 3.75H18A2.25 2.25 0 0 1 20.25 6v1.5m0 9V18A2.25 2.25 0 0 1 18 20.25h-1.5m-9 0H6A2.25 2.25 0 0 1 3.75 18v-1.5M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z\"/>", "paper-airplane": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5\"/>", "map": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z\"/>", "user-group": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z\"/>"};
+  const HI = {"photo": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z\"/>", "folder": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z\"/>", "home": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25\"/>", "check": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"m4.5 12.75 6 6 9-13.5\"/>", "camera": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z\"/><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z\"/>", "arrow-path": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99\"/>", "truck": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12\"/>", "globe-asia-australia": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12.75 3.03v.568c0 .334.148.65.405.864l1.068.89c.442.369.535 1.01.216 1.49l-.51.766a2.25 2.25 0 0 1-1.161.886l-.143.048a1.107 1.107 0 0 0-.57 1.664c.369.555.169 1.307-.427 1.605L9 13.125l.423 1.059a.956.956 0 0 1-1.652.928l-.679-.906a1.125 1.125 0 0 0-1.906.172L4.5 15.75l-.612.153M12.75 3.031a9 9 0 0 0-8.862 12.872M12.75 3.031a9 9 0 0 1 6.69 14.036m0 0-.177-.529A2.25 2.25 0 0 0 17.128 15H16.5l-.324-.324a1.453 1.453 0 0 0-2.328.377l-.036.073a1.586 1.586 0 0 1-.982.816l-.99.282c-.55.157-.894.702-.8 1.267l.073.438c.08.474.49.821.97.821.846 0 1.598.542 1.865 1.345l.215.643m5.276-3.67a9.012 9.012 0 0 1-5.276 3.67m0 0a9 9 0 0 1-10.275-4.835M15.75 9c0 .896-.393 1.7-1.016 2.25\"/>", "map-pin": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z\"/><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z\"/>", "moon": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z\"/>", "user-plus": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z\"/>", "user-minus": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M22 10.5h-6m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM4 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 10.374 21c-2.331 0-4.512-.645-6.374-1.766Z\"/>", "arrow-up-tray": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5\"/>", "sun": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z\"/>", "viewfinder-circle": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M7.5 3.75H6A2.25 2.25 0 0 0 3.75 6v1.5M16.5 3.75H18A2.25 2.25 0 0 1 20.25 6v1.5m0 9V18A2.25 2.25 0 0 1 18 20.25h-1.5m-9 0H6A2.25 2.25 0 0 1 3.75 18v-1.5M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z\"/>", "paper-airplane": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5\"/>", "map": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z\"/>", "user-group": "<path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z\"/>"};
   const ic = n => `<svg class="hicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${HI[n]}</svg>`;
   window.OCEAN_ICON = ic;
   // only accept images the browser read itself (data:image/...) and keep them small enough for localStorage
@@ -229,6 +229,128 @@
       viewReview();
     }
   }
+  /* ---------- batch upload: many drone photos at once, segment picked from photo GPS ---------- */
+  const IMG_OK = f => /^image\/(png|jpe?g|webp)$/.test(f.type || "") && f.size <= 20 * 1024 * 1024;
+  const geoKm = (a, b) => { const r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lng - a.lng);
+    return 2 * 6371 * Math.asin(Math.sqrt(Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2)); };
+  const SEG_KM = 3; // a photo further than this from every segment is not assigned automatically
+  // read GPS latitude/longitude from a JPEG's EXIF block (drone photos carry it)
+  async function exifGps(f) {
+    if (!/jpe?g/.test(f.type || "")) return null;
+    try {
+      const v = new DataView(await f.slice(0, 256 * 1024).arrayBuffer());
+      if (v.getUint16(0) !== 0xFFD8) return null;
+      let o = 2;
+      while (o + 4 < v.byteLength) {
+        const mk = v.getUint16(o), len = v.getUint16(o + 2);
+        if (mk === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) {
+          const T = o + 10, le = v.getUint16(T) === 0x4949, u16 = p => v.getUint16(p, le), u32 = p => v.getUint32(p, le);
+          const ifd = (p, want) => { const n = u16(T + p), out = {}; for (let i = 0; i < n; i++) { const e = T + p + 2 + i * 12, tag = u16(e); if (want.includes(tag)) out[tag] = e; } return out; };
+          const g = ifd(u32(T + 4), [0x8825])[0x8825]; if (!g) return null;
+          const gp = ifd(u32(g + 8), [1, 2, 3, 4]);
+          const rat = e => { const p = T + u32(e + 8), q = i => u32(p + i * 8) / (u32(p + i * 8 + 4) || 1); return q(0) + q(1) / 60 + q(2) / 3600; };
+          const ref = e => String.fromCharCode(v.getUint8(e + 8));
+          if (!gp[2] || !gp[4]) return null;
+          const lat = rat(gp[2]) * (gp[1] && ref(gp[1]) === "S" ? -1 : 1), lng = rat(gp[4]) * (gp[3] && ref(gp[3]) === "W" ? -1 : 1);
+          return isFinite(lat) && isFinite(lng) && (lat || lng) ? { lat, lng } : null;
+        }
+        if ((mk & 0xFF00) !== 0xFF00 || mk === 0xFFDA) return null;
+        o += 2 + len;
+      }
+    } catch (e) { /* unreadable EXIF: treat as no GPS */ }
+    return null;
+  }
+  function nearestSeg(gps) {
+    let best = null;
+    Object.entries(D.regions).forEach(([rk, r]) => r.segments.forEach(s => { const d = geoKm(gps, s); if (!best || d < best.d) best = { id: s.id, rk, d }; }));
+    return best && best.d <= SEG_KM ? best : null;
+  }
+  // collect image files from a drop, walking into folders
+  async function dropFiles(dt) {
+    const out = [], entries = [...(dt.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    if (!entries.length) return [...dt.files];
+    const walk = ent => new Promise(ok => {
+      if (ent.isFile) return ent.file(f => { out.push(f); ok(); }, () => ok());
+      const rd = ent.createReader(), all = [];
+      const next = () => rd.readEntries(async es => { if (!es.length) { for (const e of all) await walk(e); return ok(); } all.push(...es); next(); }, () => ok());
+      next();
+    });
+    for (const e of entries) await walk(e);
+    return out;
+  }
+  async function addBatch(list) {
+    const files = [...list].filter(IMG_OK).slice(0, 500);
+    if (!files.length) { UI.revMsg = t("Choose JPG, PNG or WebP images up to 20 MB each."); viewReview(); return; }
+    const B = UI.batch = UI.batch || { items: [], running: false };
+    for (const f of files) {
+      const gps = await exifGps(f), hit = gps && nearestSeg(gps);
+      B.items.push({ key: "b" + B.items.length, name: f.name, file: f, gps, seg: hit ? hit.id : UI.reviewSeg, auto: !!hit, status: "queued", dets: [], n: 0 });
+    }
+    UI.revMsg = ""; viewReview(); runBatch();
+  }
+  async function batchOne(it) {
+    const base = apiNow(), s = segById(it.seg), surf = UI.revSurf || (s.surface === "water" ? "water" : "shore");
+    const fd = new FormData();
+    fd.append("file", it.file); fd.append("segment_id", s.id); fd.append("surface_type", surf); fd.append("days_since_collection", String(s.days));
+    if (it.gps) { fd.append("latitude", String(it.gps.lat)); fd.append("longitude", String(it.gps.lng)); }
+    const up = await fetch(base + "/api/observations", { method: "POST", body: fd }), o = await up.json();
+    if (!up.ok || !o.observation_id || !/^[A-Za-z0-9_-]{1,64}$/.test(o.observation_id)) throw new Error("HTTP " + up.status);
+    const r = await fetch(base + "/api/observations/" + encodeURIComponent(o.observation_id) + "/detect", { method: "POST" }), d = await r.json();
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    let img = null; try { const u = new URL(String(d.image_url || ""), base); if (/^https?:$/.test(u.protocol)) img = u.href; } catch (e) { img = null; }
+    Object.assign(it, { obs: o.observation_id, image: img, size: Array.isArray(d.image_size) ? [num(d.image_size[0], 1000), num(d.image_size[1], 640)] : [1000, 640], dets: toDets(d.detections), status: "done", file: null });
+    it.n = it.dets.length;
+  }
+  async function runBatch() {
+    const B = UI.batch; if (!B || B.running) return;
+    B.running = true; B.stop = false;
+    const worker = async () => { for (;;) { if (B.stop) return; const it = B.items.find(x => x.status === "queued"); if (!it) return;
+      it.status = "working"; renderBatch();
+      try { await batchOne(it); } catch (e) { it.status = "failed"; it.err = e.message; }
+      renderBatch(); } };
+    await Promise.all([worker(), worker()]);
+    B.running = false; renderBatch(); loadList();
+  }
+  const keptOf = it => it.dets.filter(d => d.state === "keep");
+  function batchHtml() {
+    const B = UI.batch; if (!B || !B.items.length) return "";
+    const done = B.items.filter(x => x.status === "done" || x.status === "failed").length, fail = B.items.filter(x => x.status === "failed").length;
+    const groups = {}; B.items.forEach(it => (groups[it.seg] = groups[it.seg] || []).push(it));
+    const open = UI.batchOpen;
+    return `<div class="card batch" id="batchCard">
+      <div class="b-top"><h3>${t("Photo upload")}</h3><span class="muted">${t("{d} of {n} photos done", { d: done, n: B.items.length })}${fail ? " · " + t("{n} failed", { n: fail }) : ""}</span>
+        ${B.running ? `<button class="btn" id="bStop">${t("Stop")}</button>` : fail ? `<button class="btn" id="bRetry">${ic("arrow-path")}${t("Retry failed")}</button>` : ""}</div>
+      <div class="b-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${B.items.length}" aria-valuenow="${done}"><i style="width:${done / B.items.length * 100}%"></i></div>
+      <ul class="b-groups">${Object.entries(groups).map(([sid, its]) => { const sg = segById(sid), ok = its.filter(x => x.status === "done");
+        return `<li><button type="button" class="b-g" data-bg="${esc(sid)}" aria-expanded="${open === sid}"><b>${esc(sid)} ${esc(sg ? sg.name : "")}</b>
+          <span class="muted">${t("{n} photos", { n: its.length })}${its.some(x => x.status === "failed") ? " · " + t("{n} failed", { n: its.filter(x => x.status === "failed").length }) : ""}</span><span class="num">${t("{n} objects", { n: ok.reduce((a, x) => a + keptOf(x).length, 0) })}</span></button>
+          ${open === sid ? `<ul class="b-items">${its.map(it => `<li><button type="button" data-bi="${it.key}" ${it.status === "done" ? "" : "disabled"} class="${UI.review && UI.review.key === it.key ? "on" : ""}">
+            <span class="b-name">${esc(it.name)}</span><span class="muted">${it.auto ? t("GPS") : t("No GPS")}</span>
+            <span class="muted">${{ queued: t("Waiting"), working: t("Detecting…"), failed: t("Failed"), done: t("{n} objects", { n: it.n }) }[it.status]}</span></button></li>`).join("")}</ul>` : ""}</li>`; }).join("")}</ul>
+      ${B.items.some(x => !x.auto) ? `<p class="muted b-note">${t("Photos without GPS go to the segment selected above.")}</p>` : ""}
+    </div>`;
+  }
+  function bindBatch() {
+    const B = UI.batch; if (!B) return;
+    const st = $("#bStop"); if (st) st.onclick = () => { B.stop = true; };
+    const rt = $("#bRetry"); if (rt) rt.onclick = () => { B.items.forEach(x => { if (x.status === "failed" && x.file) x.status = "queued"; }); runBatch(); };
+    $$("[data-bg]").forEach(b => b.onclick = () => { UI.batchOpen = UI.batchOpen === b.dataset.bg ? null : b.dataset.bg; renderBatch(); });
+    $$("[data-bi]").forEach(b => b.onclick = () => {
+      const it = B.items.find(x => x.key === b.dataset.bi); if (!it || it.status !== "done") return;
+      const rk = Object.keys(D.regions).find(k => D.regions[k].segments.some(s => s.id === it.seg));
+      if (rk && rk !== S.region) { S.region = rk; save(); }
+      UI.reviewSeg = it.seg; UI.revSurf = null;
+      UI.review = { key: it.key, seg: it.seg, obs: it.obs, image: it.image, size: it.size, dets: it.dets };
+      render();
+    });
+  }
+  function renderBatch() {
+    const el = $("#batchCard"); if (!el) return;
+    el.outerHTML = batchHtml(); bindBatch();
+  }
+  const segItems = R => (UI.batch && R.key ? UI.batch.items.filter(x => x.status === "done" && x.seg === R.seg) : []);
+  const segPhotos = R => segItems(R).length || 1;
+  const segKept = R => { const its = segItems(R); return its.length ? its.flatMap(keptOf) : R.dets.filter(d => d.state === "keep"); };
   function viewReview() {
     const all = segs().filter(s => s.status !== "unobserved");
     if (!UI.reviewSeg || !segs().find(s => s.id === UI.reviewSeg)) UI.reviewSeg = (all.find(s => s.status === "candidate") || all[0] || segs()[0]).id;
@@ -240,7 +362,9 @@
     const surf = UI.revSurf || (s.surface === "water" ? "water" : "shore");
     const srvTxt = { checking: t("Connecting to the detection server… The first connection can take about a minute."), ok: t("Detection server connected"), down: t("Detection server not reachable") }[UI.srv];
     const fmtTime = v => { const d = new Date(v); return isNaN(d) ? "" : d.toLocaleString(LOC(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
-    const drop = `<label class="drop up" id="upDrop">${ic("arrow-up-tray")}<b>${t("Add a drone photo")}</b><span>${t("Drag it here or click to choose.")}<br>${t("JPG, PNG or WebP, up to 20 MB.")}</span><input type="file" id="apiFile" accept="image/jpeg,image/png,image/webp"></label>`;
+    const pick = `<label class="btn up-btn">${ic("photo")}${t("Choose photos")}<input type="file" id="apiFile" multiple accept="image/jpeg,image/png,image/webp"></label>
+      <label class="btn up-btn">${ic("folder")}${t("Choose a folder")}<input type="file" id="apiDir" webkitdirectory multiple></label>`;
+    const drop = `<div class="drop up" id="upDrop">${ic("arrow-up-tray")}<b>${t("Add drone photos")}</b><span>${t("Drag photos or a whole folder from the drone card here.")}<br>${t("Each photo goes to the nearest segment by its GPS.")}</span><div class="row up-picks">${pick}</div></div>`;
     $("#view").innerHTML = `
       <div class="head"><div><h1>${t("Detection review")}</h1><p>${t("The detector says what it sees and where. A person checks each box: fix the type, drop false positives, merge duplicates. Only approved objects count toward the segment.")}</p></div>
         <label class="f">${t("Segment")}<select id="rSeg">${segs().map(x => `<option value="${x.id}" ${x.id === UI.reviewSeg ? "selected" : ""}>${x.id} ${esc(pname(x))}</option>`).join("")}</select></label></div>
@@ -251,12 +375,13 @@
         <div>
           <div class="up-row">
             <span class="muted">${t("Surface")}</span><div class="acc" role="radiogroup" aria-label="${t("Surface")}">${["shore", "water"].map(v => `<button type="button" role="radio" aria-checked="${surf === v}" data-surf="${v}">${t(v === "water" ? "Water" : "Shore")}</button>`).join("")}</div>
-            ${R ? `<label class="btn up-btn">${ic("arrow-up-tray")}${t("Upload another photo")}<input type="file" id="apiFile" accept="image/jpeg,image/png,image/webp"></label>` : ""}
+            ${R || UI.batch ? pick : ""}
             <span class="muted" id="apiMsg">${esc(UI.revMsg || "")}</span></div>
           ${R ? `<div class="stage" id="stage">${R.image ? `<img src="${esc(R.image)}" alt="${t("Drone photo")}">` : ""}
             <div class="boxes">${R.dets.map(d => { const c = (CLS_BY[d.cls] || CLS_BY.Other).color; const [x1, y1, x2, y2] = d.box;
               return `<button class="bx ${d.state === "keep" ? "" : "off"}" data-id="${d.id}" style="--c:${c};left:${x1 / W * 100}%;top:${y1 / H * 100}%;width:${(x2 - x1) / W * 100}%;height:${(y2 - y1) / H * 100}%" aria-label="${esc(d.cls)} ${Math.round(d.conf * 100)}%"><span>${esc(t((CLS_BY[d.cls] || CLS_BY.Other).short))} ${Math.round(d.conf * 100)}</span></button>`; }).join("")}</div>
-          </div>` : drop}
+          </div>` : UI.batch ? "" : drop}
+          ${batchHtml()}
           ${UI.obs && UI.obs.length ? `<div class="card obs"><h3>${t("Recent analyses")}</h3><ul>${UI.obs.slice(0, 8).map(o => `<li><button type="button" data-obs="${esc(o.observation_id)}" class="${R && R.obs === o.observation_id ? "on" : ""}" ${o.has_detection ? "" : "disabled"}>
               <b>${esc(String(o.segment_id || "").slice(0, 32))}</b><span class="muted">${esc(fmtTime(o.created_at))}</span><span class="muted">${o.has_detection ? t("Detected") : t("Not detected yet")}</span></button></li>`).join("")}</ul></div>` : ""}
         </div>
@@ -270,7 +395,7 @@
                 <td><select data-state="${d.id}" aria-label="Decision for ${d.id}"><option value="keep" ${d.state === "keep" ? "selected" : ""}>${t("Confirm")}</option><option value="fp" ${d.state === "fp" ? "selected" : ""}>${t("Not litter")}</option><option value="dup" ${d.state === "dup" ? "selected" : ""}>${t("Duplicate")}</option></select></td></tr>`).join("")}
             </tbody></table></div>` : `<p class="muted">${t("The detector found no litter in this photo.")}</p>`}
             <div class="row" style="margin-top:12px;justify-content:space-between"><span class="muted" style="font-size:13px">${t("{n} removed", { n: R.dets.filter(d => d.state !== "keep").length })}</span>
-              <button class="btn accent" id="approve">${ic("check")}${t("Approve {n} objects", { n: sev.kept.length })}</button></div>
+              <button class="btn accent" id="approve">${ic("check")}${segPhotos(R) > 1 ? t("Approve {n} objects from {p} photos", { n: segKept(R).length, p: segPhotos(R) }) : t("Approve {n} objects", { n: sev.kept.length })}</button></div>
           </div>` : `<div class="card empty-rev">${ic("viewfinder-circle")}<p>${t("Detected objects show up here with their type and confidence. Check each one, then approve.")}</p></div>`}
         </div>
       </div>`;
@@ -279,10 +404,11 @@
     $("#srvRe").onclick = () => { loadList(); viewReview(); };
     $$("[data-surf]").forEach(b => b.onclick = () => { UI.revSurf = b.dataset.surf; viewReview(); });
     $$("[data-obs]").forEach(b => b.onclick = () => loadObs(b.dataset.obs));
-    const fi = $("#apiFile"); if (fi) fi.onchange = () => runApi(fi.files[0]);
+    ["#apiFile", "#apiDir"].forEach(q => { const fi = $(q); if (fi) fi.onchange = () => addBatch(fi.files); });
     const dz = $("#upDrop");
     if (dz) { dz.ondragover = e => { e.preventDefault(); dz.classList.add("over"); }; dz.ondragleave = () => dz.classList.remove("over");
-      dz.ondrop = e => { e.preventDefault(); dz.classList.remove("over"); runApi(e.dataTransfer.files[0]); }; }
+      dz.ondrop = async e => { e.preventDefault(); dz.classList.remove("over"); addBatch(await dropFiles(e.dataTransfer)); }; }
+    bindBatch();
     if (!R) return;
     $$("[data-cls]").forEach(sel => sel.onchange = () => { R.dets.find(d => d.id === sel.dataset.cls).cls = sel.value; viewReview(); });
     $$("[data-state]").forEach(sel => sel.onchange = () => { R.dets.find(d => d.id === sel.dataset.state).state = sel.value; viewReview(); });
@@ -292,9 +418,10 @@
       b.onclick = () => { const d = R.dets.find(x => x.id === b.dataset.id); d.state = d.state === "keep" ? "fp" : "keep"; viewReview(); };
     });
     $("#approve").onclick = () => {
-      const counts = CLS.map(c => sev.kept.filter(d => d.cls === c.id).length);
+      const kept = segKept(R);
+      const counts = CLS.map(c => kept.filter(d => d.cls === c.id).length);
       Object.assign(S.seg[R.seg], { counts, status: S.seg[R.seg].status === "planned" ? "planned" : "verified" });
-      save(); toast(t("{id} verified with {n} objects. It now shows up in Routes & tasks.", { id: R.seg, n: sev.kept.length })); render();
+      save(); toast(t("{id} verified with {n} objects. It now shows up in Routes & tasks.", { id: R.seg, n: kept.length })); render();
     };
   }
   async function runApi(f) {

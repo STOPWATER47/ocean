@@ -212,7 +212,7 @@ select option { color: var(--navy); background: #fff; }
 .srv-addr { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; flex: 0 1 340px; }
 .srv-addr input { min-width: 0; flex: 1; font-size: 13px; padding: 6px 10px; }
 .drop.up { min-height: 340px; gap: 6px; align-content: center; padding: 24px; cursor: pointer; transition: border-color .15s, background .15s; }
-.drop.up .hicon { width: 30px; height: 30px; color: var(--ink-2); margin: 0 auto 4px; }
+.drop.up > .hicon { width: 30px; height: 30px; color: var(--ink-2); margin: 0 auto 4px; }
 .drop.up b { color: #fff; font-size: 15px; }
 .drop.up:hover, .drop.up.over, .drop.up:focus-within { border-color: rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .06); }
 .drop.up:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
@@ -502,3 +502,21 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: break-word; }
 p, li, small, .note, .muted, label, dd, td { text-wrap: pretty; }
 h1, h2, h3, b, .toast { text-wrap: balance; }
 .sent { display: block; }
+.up-picks { justify-content: center; gap: 8px; margin-top: 10px; }
+.batch { margin-top: 14px; }
+.b-top { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.b-top h3 { font-size: 14px; margin: 0; }
+.b-top .muted { font-size: 13px; }
+.b-top .btn { margin-left: auto; }
+.b-bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .14); margin: 10px 0 6px; overflow: hidden; }
+.b-bar i { display: block; height: 100%; background: #fff; transition: width .3s; }
+.b-groups, .b-items { list-style: none; margin: 0; padding: 0; }
+.b-groups > li + li { border-top: 1px solid var(--line); }
+.b-g, .b-items button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; gap: 12px; align-items: center; text-align: left; background: none; border: 0; color: inherit; font: inherit; font-size: 13px; padding: 9px 6px; border-radius: 8px; cursor: pointer; }
+.b-g b, .b-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-g:hover, .b-items button:hover:not(:disabled), .b-items button.on { background: rgba(255, 255, 255, .07); }
+.b-items { margin: 0 0 6px 12px; border-left: 1px solid var(--line); }
+.b-items button { font-size: 12.5px; padding: 6px 8px; }
+.b-items button:disabled { opacity: .55; cursor: default; }
+.b-note { font-size: 12.5px; margin: 6px 0 0; }
+@media (max-width: 560px) { .b-items button { grid-template-columns: minmax(0, 1fr) max-content; } .b-items button span:nth-child(2) { display: none; } }
