@@ -333,7 +333,7 @@
       <div class="b-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${B.items.length}" aria-valuenow="${done}"><i style="width:${done / B.items.length * 100}%"></i></div>
       <ul class="b-groups">${Object.entries(groups).map(([sid, its]) => { const sg = segById(sid), ok = its.filter(x => x.status === "done");
         return `<li><button type="button" class="b-g" data-bg="${esc(sid)}" aria-expanded="${open === sid}"><b>${esc(sid)} ${esc(sg ? sg.name : "")}</b>
-          <span class="muted">${t("{n} photos", { n: its.length })}${its.some(x => x.status === "failed") ? " · " + t("{n} failed", { n: its.filter(x => x.status === "failed").length }) : ""}</span><span class="num">${t("{n} objects", { n: ok.reduce((a, x) => a + keptOf(x).length, 0) })}</span></button>
+          <span class="muted">${t(its.length === 1 ? "{n} photo" : "{n} photos", { n: its.length })}${its.some(x => x.status === "failed") ? " · " + t("{n} failed", { n: its.filter(x => x.status === "failed").length }) : ""}</span><span class="num">${t("{n} objects", { n: ok.reduce((a, x) => a + keptOf(x).length, 0) })}</span></button>
           ${open === sid ? `<ul class="b-items">${its.map(it => `<li><button type="button" data-bi="${it.key}" ${it.status === "done" ? "" : "disabled"} class="${UI.review && UI.review.key === it.key ? "on" : ""}">
             <span class="b-name">${esc(it.name)}</span><span class="muted">${it.auto ? t("GPS") : t("No GPS")}</span>
             <span class="muted">${{ queued: t("Waiting"), working: t("Detecting…"), failed: t("Failed"), done: t("{n} objects", { n: it.n }) }[it.status]}</span></button></li>`).join("")}</ul>` : ""}</li>`; }).join("")}</ul>

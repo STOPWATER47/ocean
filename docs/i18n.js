@@ -12,6 +12,7 @@ window.OCEAN_I18N = {
   "{n} failed": { ko: "{n}장 실패", vi: "{n} ảnh lỗi" },
   "Stop": { ko: "멈추기", vi: "Dừng" },
   "Retry failed": { ko: "실패한 사진 다시 보내기", vi: "Gửi lại ảnh lỗi" },
+  "{n} photo": { ko: "사진 {n}장", vi: "{n} ảnh" },
   "{n} photos": { ko: "사진 {n}장", vi: "{n} ảnh" },
   "GPS": { ko: "GPS 있음", vi: "Có GPS" },
   "No GPS": { ko: "GPS 없음", vi: "Không có GPS" },
