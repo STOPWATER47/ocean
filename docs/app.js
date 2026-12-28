@@ -200,16 +200,27 @@
   async function loadObs(id) {
     const base = apiNow();
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return;
+    const tok = UI.loadTok = (UI.loadTok || 0) + 1;
     UI.revMsg = t("Loading…"); viewReview();
     try {
       const r = await fetch(base + "/api/observations/" + encodeURIComponent(id));
       if (!r.ok) throw new Error("HTTP " + r.status);
       const d = await r.json(), o = d.observation || {};
       const img = base + "/uploads/" + encodeURIComponent(id) + ".jpg", sz = await imgSize(img);
+      if (tok !== UI.loadTok) return; // a newer request (another segment) replaced this one
       UI.reviewSeg = segOrFallback(o.segment_id);
       UI.review = { seg: UI.reviewSeg, obs: id, surface: o.surface_type === "water" ? "water" : "shore", image: sz ? img : null, size: sz || [1000, 640], dets: toDets(d.detections) };
       UI.revMsg = "";
     } catch (e) { UI.revMsg = t("Could not open this result ({e}).", { e: e.message }); }
+    viewReview();
+  }
+  // show the newest photo of a segment: this session's uploads first, then results stored on the server
+  function openSeg(id) {
+    const it = UI.batch && [...UI.batch.items].reverse().find(x => x.status === "done" && x.seg === id);
+    if (it) { UI.review = { key: it.key, seg: it.seg, obs: it.obs, image: it.image, size: it.size, dets: it.dets }; return viewReview(); }
+    const o = (UI.obs || []).find(x => x.has_detection && x.segment_id === id);
+    UI.review = null;
+    if (o) return loadObs(o.observation_id);
     viewReview();
   }
   async function loadList() {
@@ -224,8 +235,7 @@
     } catch (e) { UI.srv = "down"; UI.obs = []; }
     finally { clearTimeout(to); }
     if (location.hash === "#review") {
-      const first = UI.obs.find(o => o.has_detection);
-      if (!UI.review && first) return loadObs(first.observation_id);
+      if (!UI.review) return openSeg(UI.reviewSeg);
       viewReview();
     }
   }
@@ -364,7 +374,7 @@
     const fmtTime = v => { const d = new Date(v); return isNaN(d) ? "" : d.toLocaleString(LOC(), { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
     const pick = `<label class="btn up-btn">${ic("photo")}${t("Choose photos")}<input type="file" id="apiFile" multiple accept="image/jpeg,image/png,image/webp"></label>
       <label class="btn up-btn">${ic("folder")}${t("Choose a folder")}<input type="file" id="apiDir" webkitdirectory multiple></label>`;
-    const drop = `<div class="drop up" id="upDrop">${ic("arrow-up-tray")}<b>${t("Add drone photos")}</b><span>${t("Drag photos or a whole folder from the drone card here.")}<br>${t("Each photo goes to the nearest segment by its GPS.")}</span><div class="row up-picks">${pick}</div></div>`;
+    const drop = `<div class="drop up" id="upDrop">${ic("arrow-up-tray")}<span class="muted">${t("No photos for {id} yet.", { id: s.id + " " + s.name })}</span><b>${t("Add drone photos")}</b><span>${t("Drag photos or a whole folder from the drone card here.")}<br>${t("Each photo goes to the nearest segment by its GPS.")}</span><div class="row up-picks">${pick}</div></div>`;
     $("#view").innerHTML = `
       <div class="head"><div><h1>${t("Detection review")}</h1><p>${t("The detector says what it sees and where. A person checks each box: fix the type, drop false positives, merge duplicates. Only approved objects count toward the segment.")}</p></div>
         <label class="f">${t("Segment")}<select id="rSeg">${segs().map(x => `<option value="${x.id}" ${x.id === UI.reviewSeg ? "selected" : ""}>${x.id} ${esc(pname(x))}</option>`).join("")}</select></label></div>
@@ -383,7 +393,7 @@
           </div>` : UI.batch ? "" : drop}
           ${batchHtml()}
           ${UI.obs && UI.obs.length ? `<div class="card obs"><h3>${t("Recent analyses")}</h3><ul>${UI.obs.slice(0, 8).map(o => `<li><button type="button" data-obs="${esc(o.observation_id)}" class="${R && R.obs === o.observation_id ? "on" : ""}" ${o.has_detection ? "" : "disabled"}>
-              <b>${esc(String(o.segment_id || "").slice(0, 32))}</b><span class="muted">${esc(fmtTime(o.created_at))}</span><span class="muted">${o.has_detection ? t("Detected") : t("Not detected yet")}</span></button></li>`).join("")}</ul></div>` : ""}
+              <b>${esc(String(o.segment_id || "").slice(0, 32))}${segById(o.segment_id) ? " " + esc(segById(o.segment_id).name) : ""}</b><span class="muted">${esc(fmtTime(o.created_at))}</span><span class="muted">${o.has_detection ? t("Detected") : t("Not detected yet")}</span></button></li>`).join("")}</ul></div>` : ""}
         </div>
         <div>
           ${R ? `<div class="card">
@@ -399,7 +409,7 @@
           </div>` : `<div class="card empty-rev">${ic("viewfinder-circle")}<p>${t("Detected objects show up here with their type and confidence. Check each one, then approve.")}</p></div>`}
         </div>
       </div>`;
-    $("#rSeg").onchange = e => { UI.reviewSeg = e.target.value; UI.revSurf = null; viewReview(); };
+    $("#rSeg").onchange = e => { UI.reviewSeg = e.target.value; UI.revSurf = null; openSeg(UI.reviewSeg); };
     $("#apiBase").onchange = e => { const b = apiBase(e.target.value.trim()); if (!b) { $("#apiMsg").textContent = t("Enter a server address that starts with http:// or https://."); return; } S.api = b; save(); UI.review = null; loadList(); viewReview(); };
     $("#srvRe").onclick = () => { loadList(); viewReview(); };
     $$("[data-surf]").forEach(b => b.onclick = () => { UI.revSurf = b.dataset.surf; viewReview(); });

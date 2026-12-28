@@ -1,5 +1,6 @@
 /* UI text in Korean and Vietnamese, keyed by the English text. Vietnamese is translated from the English. */
 window.OCEAN_I18N = {
+  "No photos for {id} yet.": { ko: "{id} 구간에는 아직 사진이 없어요.", vi: "Chưa có ảnh cho {id}." },
   "Choose photos": { ko: "사진 고르기", vi: "Chọn ảnh" },
   "Choose a folder": { ko: "폴더 고르기", vi: "Chọn thư mục" },
   "Add drone photos": { ko: "드론 사진 올리기", vi: "Thêm ảnh drone" },
